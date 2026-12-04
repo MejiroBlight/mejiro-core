@@ -1,25 +1,20 @@
+# Mejiro Core
 
-Installation information
-=======
+Minecraft 1.21.1 / NeoForge 21.1.x 向けの共通ライブラリ mod です。
+複数の mod で共有する API や基盤機能をここに集約します。
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+このプロジェクト自体は共通機能を提供するための土台であり、
+ブロック・アイテム・クリエイティブタブなどのゲームコンテンツは登録しません。
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+## 開発
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+- Java 21
+- ビルド: `.\gradlew.bat build`
+- 開発クライアント: `.\gradlew.bat runClient`
+- 開発サーバー: `.\gradlew.bat runServer`
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+## 他の mod から利用する
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+Mejiro Core の機能を使う mod は、Mejiro Core を依存関係に追加し、
+配布時には NeoForge の必須 mod 依存関係として宣言してください。
+API は `mejiroblight.mejiro_core` パッケージ以下に配置します。
