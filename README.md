@@ -25,3 +25,7 @@ API は `mejiroblight.mejiro_core` パッケージ以下に配置します。
 回転・座標変換・初期構築時と稼働中の構造判定に加え、ブロック状態変化時と定期間隔で
 登録済み構造を検証し、無効化時に callback を呼び出します。各 mod はセル記号とブロック状態の
 照合ルール、callback、および構造成立後のゲーム固有処理を定義します。
+
+`mejiroblight.mejiro_core.multiblock.MultiblockStructure` は構造クラスの基底クラスです。
+パターンの登録・追跡・検証 callback と block entity の復元処理を共通化し、
+各構造は復元時の固有処理だけを実装します。
