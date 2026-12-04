@@ -3,6 +3,7 @@ package mejiroblight.mejiro_core.ui;
 import java.util.Objects;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 public final class UiComponents {
     private UiComponents() {
@@ -51,5 +52,14 @@ public final class UiComponents {
 
     public static TextNode label(Component text) {
         return label(() -> text);
+    }
+
+    public static ItemNode item(StateGetter<ItemStack> item) {
+        return new ItemNode(item);
+    }
+
+    public static ItemNode item(ItemStack item) {
+        Objects.requireNonNull(item, "item");
+        return item(() -> item);
     }
 }

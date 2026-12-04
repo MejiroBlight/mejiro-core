@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class ScrollNode extends UiNode<ScrollNode> {
     private int scrollOffset;
     private int contentHeight;
+    private int scrollStep = 20;
     private LayoutRect contentBounds = new LayoutRect(0, 0, 0, 0);
 
     @Override
@@ -63,7 +64,8 @@ public final class ScrollNode extends UiNode<ScrollNode> {
                 return true;
             }
         }
-        int nextOffset = Math.max(0, Math.min(maxScroll(), scrollOffset - (int) Math.signum(scrollDelta) * 20));
+        int nextOffset = Math.max(
+                0, Math.min(maxScroll(), scrollOffset - (int) Math.signum(scrollDelta) * scrollStep));
         if (nextOffset == scrollOffset) {
             return false;
         }
@@ -74,6 +76,14 @@ public final class ScrollNode extends UiNode<ScrollNode> {
 
     public int scrollOffset() {
         return scrollOffset;
+    }
+
+    public ScrollNode scrollStep(int scrollStep) {
+        if (scrollStep <= 0) {
+            throw new IllegalArgumentException("scrollStep must be positive");
+        }
+        this.scrollStep = scrollStep;
+        return this;
     }
 
     public ScrollNode scrollTo(int offset) {
