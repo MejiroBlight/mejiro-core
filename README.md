@@ -18,3 +18,9 @@ Minecraft 1.21.1 / NeoForge 21.1.x 向けの共通ライブラリ mod です。
 Mejiro Core の機能を使う mod は、Mejiro Core を依存関係に追加し、
 配布時には NeoForge の必須 mod 依存関係として宣言してください。
 API は `mejiroblight.mejiro_core` パッケージ以下に配置します。
+
+## マルチブロック API
+
+`mejiroblight.mejiro_core.multiblock.MultiblockPattern` は、3D パターンの
+回転・座標変換・初期構築時と稼働中の構造判定・破壊ブロックからの候補位置検索を提供します。
+各 mod はセル記号とブロック状態の照合ルール、および構造成立後のゲーム固有処理を定義します。
