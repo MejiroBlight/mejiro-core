@@ -7,10 +7,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 public final class ButtonNode extends UiNode<ButtonNode> {
-    private final StateGetter<String> label;
+    private final ReactiveValue<String> label;
 
     public ButtonNode(StateGetter<String> label) {
-        this.label = Objects.requireNonNull(label, "label");
+        this.label = bindState(
+                Objects.requireNonNull(label, "label"),
+                ignored -> invalidateLayout());
     }
 
     @Override

@@ -8,10 +8,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 public final class TextNode extends UiNode<TextNode> {
-    private final StateGetter<Component> text;
+    private final ReactiveValue<Component> text;
 
     public TextNode(StateGetter<Component> text) {
-        this.text = Objects.requireNonNull(text, "text");
+        this.text = bindState(
+                Objects.requireNonNull(text, "text"),
+                ignored -> invalidateLayout());
     }
 
     @Override

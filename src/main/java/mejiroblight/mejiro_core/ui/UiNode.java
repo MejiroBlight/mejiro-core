@@ -4,8 +4,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
 public abstract class UiNode<N extends UiNode<N>> {
     protected final List<UiNode<?>> children = new ArrayList<>();
@@ -13,16 +19,39 @@ public abstract class UiNode<N extends UiNode<N>> {
     private UiStyle style = UiStyle.DEFAULT;
     private LayoutRect bounds = new LayoutRect(0, 0, 0, 0);
     private UiNode<?> parent;
+    private UiHost host;
+    private final List<ReactiveValue<?>> reactiveBindings = new ArrayList<>();
+    private ReactiveValue<UiStyle> styleBinding;
+    private ReactiveValue<Boolean> visibleBinding;
+    private ReactiveValue<Boolean> enabledBinding;
+    private ReactiveValue<List<Component>> tooltipBinding;
     private UiEventHandler<ClickEvent> onClick;
     private UiEventHandler<HoverEvent> onHover;
+    private StateGetter<List<Component>> tooltip;
     private boolean visible = true;
     private boolean enabled = true;
+    private boolean tooltipEnabled = true;
     private boolean hovered;
 
     protected abstract N self();
 
     public final N style(UiStyle style) {
+        clearBinding(styleBinding);
+        styleBinding = null;
         this.style = Objects.requireNonNull(style, "style");
+        invalidateLayout();
+        return self();
+    }
+
+    public final N style(StateGetter<UiStyle> style) {
+        Objects.requireNonNull(style, "style");
+        clearBinding(styleBinding);
+        this.styleBinding = bindState(style, value -> {
+            this.style = Objects.requireNonNull(value, "style getter returned null");
+            invalidateLayout();
+        });
+        this.style = Objects.requireNonNull(styleBinding.get(), "style getter returned null");
+        invalidateLayout();
         return self();
     }
 
@@ -40,8 +69,43 @@ public abstract class UiNode<N extends UiNode<N>> {
         return self();
     }
 
+    public final N tooltip(StateGetter<List<Component>> tooltip) {
+        clearBinding(tooltipBinding);
+        tooltipBinding = bindState(
+                Objects.requireNonNull(tooltip, "tooltip"),
+                ignored -> invalidateLayout());
+        this.tooltip = tooltipBinding;
+        return self();
+    }
+
+    public final N tooltip(Component... lines) {
+        Objects.requireNonNull(lines, "lines");
+        List<Component> tooltipLines = List.of(lines);
+        return tooltip(() -> tooltipLines);
+    }
+
+    public final N tooltipEnabled(boolean enabled) {
+        tooltipEnabled = enabled;
+        return self();
+    }
+
     public final N visible(boolean visible) {
+        clearBinding(visibleBinding);
+        visibleBinding = null;
         this.visible = visible;
+        invalidateLayout();
+        return self();
+    }
+
+    public final N visible(StateGetter<Boolean> visible) {
+        Objects.requireNonNull(visible, "visible");
+        clearBinding(visibleBinding);
+        visibleBinding = bindState(visible, value -> {
+            this.visible = Objects.requireNonNull(value, "visible getter returned null");
+            invalidateLayout();
+        });
+        this.visible = Objects.requireNonNull(visibleBinding.get(), "visible getter returned null");
+        invalidateLayout();
         return self();
     }
 
@@ -50,7 +114,22 @@ public abstract class UiNode<N extends UiNode<N>> {
     }
 
     public final N enabled(boolean enabled) {
+        clearBinding(enabledBinding);
+        enabledBinding = null;
         this.enabled = enabled;
+        invalidateLayout();
+        return self();
+    }
+
+    public final N enabled(StateGetter<Boolean> enabled) {
+        Objects.requireNonNull(enabled, "enabled");
+        clearBinding(enabledBinding);
+        enabledBinding = bindState(enabled, value -> {
+            this.enabled = Objects.requireNonNull(value, "enabled getter returned null");
+            invalidateLayout();
+        });
+        this.enabled = Objects.requireNonNull(enabledBinding.get(), "enabled getter returned null");
+        invalidateLayout();
         return self();
     }
 
@@ -73,6 +152,10 @@ public abstract class UiNode<N extends UiNode<N>> {
     public final N add(UiNode<?> child) {
         attach(Objects.requireNonNull(child, "child"));
         children.add(child);
+        if (host != null) {
+            child.attachHost(host);
+        }
+        invalidateLayout();
         return self();
     }
 
@@ -82,7 +165,11 @@ public abstract class UiNode<N extends UiNode<N>> {
         for (UiNode<?> child : nodes) {
             attach(Objects.requireNonNull(child, "child"));
             children.add(child);
+            if (host != null) {
+                child.attachHost(host);
+            }
         }
+        invalidateLayout();
         return self();
     }
 
@@ -188,6 +275,34 @@ public abstract class UiNode<N extends UiNode<N>> {
         }
     }
 
+    final UiNode<?> parent() {
+        return parent;
+    }
+
+    final boolean shouldRenderTooltip() {
+        return tooltipEnabled && hasTooltip();
+    }
+
+    final void renderHoveredTooltip(
+            GuiGraphics graphics, int mouseX, int mouseY) {
+        if (tooltipEnabled && hasTooltip()) {
+            renderTooltip(graphics, mouseX, mouseY);
+        }
+    }
+
+    protected boolean hasTooltip() {
+        return tooltip != null;
+    }
+
+    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (tooltip != null) {
+            List<Component> lines = List.copyOf(
+                    Objects.requireNonNull(tooltip.get(), "tooltip getter returned null"));
+            Font font = Minecraft.getInstance().font;
+            graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+        }
+    }
+
     protected abstract void layoutChildren(LayoutRect content);
 
     protected int measuredContentWidth() {
@@ -247,8 +362,76 @@ public abstract class UiNode<N extends UiNode<N>> {
 
     private void detachChildren() {
         for (UiNode<?> child : children) {
+            child.detachHost();
             child.parent = null;
         }
         children.clear();
     }
+
+    protected final <T> ReactiveValue<T> bindState(
+            StateGetter<T> state, Consumer<? super T> onChange) {
+        ReactiveValue<T> binding = new ReactiveValue<>(
+                Objects.requireNonNull(state, "state"),
+                Objects.requireNonNull(onChange, "onChange"));
+        reactiveBindings.add(binding);
+        if (host != null) {
+            binding.connect();
+        }
+        return binding;
+    }
+
+    private void clearBinding(ReactiveValue<?> binding) {
+        if (binding != null) {
+            binding.close();
+            reactiveBindings.remove(binding);
+        }
+    }
+
+    private void attachHost(UiHost host) {
+        if (this.host == host) {
+            return;
+        }
+        detachHost();
+        this.host = host;
+        for (ReactiveValue<?> binding : reactiveBindings) {
+            binding.connect();
+        }
+        for (UiNode<?> child : children) {
+            child.attachHost(host);
+        }
+    }
+
+    private void detachHost() {
+        for (UiNode<?> child : children) {
+            child.detachHost();
+        }
+        for (ReactiveValue<?> binding : reactiveBindings) {
+            binding.disconnect();
+        }
+        host = null;
+    }
+
+    protected final void invalidateLayout() {
+        if (host != null) {
+            host.invalidateLayout();
+        }
+    }
+
+    final void attachToHost(UiHost host) {
+        attachHost(host);
+    }
+
+    final void detachFromHost() {
+        detachHost();
+    }
+
+    final void collectReactiveStates(Set<UiState<?>> states) {
+        for (ReactiveValue<?> binding : reactiveBindings) {
+            binding.collectDependencies(states);
+        }
+        for (UiNode<?> child : children) {
+            child.collectReactiveStates(states);
+        }
+    }
+
 }

@@ -17,9 +17,21 @@ public abstract class UiContainerScreen<M extends AbstractContainerMenu> extends
 
     @Override
     protected void init() {
+        if (uiHost != null) {
+            uiHost.dispose();
+        }
         super.init();
         uiHost = new UiHost(Objects.requireNonNull(createUi(), "createUi returned null"));
         layoutUi();
+    }
+
+    @Override
+    public void removed() {
+        if (uiHost != null) {
+            uiHost.dispose();
+            uiHost = null;
+        }
+        super.removed();
     }
 
     protected abstract UiNode<?> createUi();

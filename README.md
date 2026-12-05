@@ -43,6 +43,8 @@ Java 製の UI ノード／レイアウト API です。`UiComponents` でノー
 
 ```java
 public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
+    private final UiState<String> title = new UiState<>("Instrument");
+
     public ExampleScreen(ExampleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
@@ -50,7 +52,7 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
     @Override
     protected UiNode<?> createUi() {
         return UiComponents.column(
-                UiComponents.text("Instrument"),
+                UiComponents.text(title),
                 UiComponents.row(
                         UiComponents.button("Play", event -> play()),
                         UiComponents.button("Stop", event -> stop())
@@ -60,10 +62,86 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
 }
 ```
 
+`UiState<T>` は値の変更を通知する状態です。UIコンポーネントに渡す式の評価中に
+`UiState.get()` を呼ぶと、その状態が自動追跡されます。状態変更時には依存する値や条件だけを再評価し、
+必要なレイアウトを更新します。ノードを作り直す必要はありません。
+`UiNode.style(...)`、`visible(...)`、`enabled(...)`、ツールチップも同じ方法で追跡できます。
+`visible(false)` は描画と入力を止めますが、レイアウト上の領域は維持します。
+通常のラムダ形式の `StateGetter` でも、評価中に `UiState.get()` を呼べば追跡されます。
+`UiState` を読まない外部データは自動検知できないため、変更時に状態へ反映してください。
+追跡対象の式は状態を読むだけにし、副作用を持たせないでください。状態変更は UI のメインスレッドで行ってください。
+
+イベント通知のないJavaフィールドや同期済みメニューデータは、`UiState.polling(...)` で読み取り元を
+登録できます。表示中のUIが依存している読み取り元を `UiHost` が描画前に一度ずつ確認し、
+値が変わった場合だけ依存ノードを更新します。`Supplier` はクライアント側で安全かつ軽量に
+読み取れる値を返してください。可変オブジェクトは前フレームの値と比較できるよう、
+コピー関数も指定してください。
+
+```java
+UiState<Integer> progress = UiState.polling(menu::progress);
+UiState<ItemStack> preview = UiState.polling(
+        () -> inventory.getItem(0),
+        ItemStack::copy);
+
+UiNode<?> ui = UiComponents.column(
+        UiComponents.text(() -> "Progress: " + progress.get()),
+        UiComponents.item(() -> preview.get()));
+```
+
+```java
+UiState<Integer> count = new UiState<>(0);
+UiState<Boolean> showDetails = new UiState<>(true);
+
+UiNode<?> details = UiComponents.column(
+        UiComponents.text(() -> "Count: " + count.get()),
+        UiComponents.when(
+                () -> showDetails.get() && count.get() > 0,
+                () -> UiComponents.text("Details")));
+
+count.set(1);
+showDetails.set(false);
+```
+
+ノード構成も `when`／`whenElse` と `each`／`eachRow` で状態に応じて差し替えられます。
+条件分岐は切り替わった側の supplier だけを評価します。`each` はリスト更新時に反復部分の
+子ノードを作り直します。`eachKeyed`／`eachKeyedRow` は一意なキーで既存ノードを再利用し、
+各項目の `UiState<T>` を更新します。どちらもリストは変更時に新しい値を `set(...)` してください。
+
+```java
+UiState<Boolean> showDetails = new UiState<>(false);
+UiState<List<String>> entries = new UiState<>(List.of("A", "B"));
+
+UiNode<?> content = UiComponents.column(
+        UiComponents.whenElse(
+                () -> showDetails.get(),
+                () -> UiComponents.text("Details"),
+                () -> UiComponents.text("Hidden")),
+        UiComponents.each(
+                () -> entries.get(),
+                entry -> UiComponents.text(entry)));
+
+showDetails.set(true);
+entries.set(List.of("A", "B", "C"));
+```
+
+キー付き反復では、項目ノードを同じキーの間は維持できます。
+項目データを表示する式は `item.get()` を読むため、同一キーのデータ更新も追跡されます。
+
+```java
+UiComponents.eachKeyed(
+        () -> entries.get(),
+        Entry::id,
+        item -> UiComponents.text(() -> item.get().name()));
+```
+
 `UiHost` を直接利用する場合は、Screen の `init`（および画面サイズ変更時）で
 `ui.layout(x, y, width, height)` を呼び、描画と入力をそれぞれ委譲します。
+画面破棄時には `ui.dispose()` を呼び、状態購読を解除してください。
 `UiContainerScreen` では、ノードのサイズや配置に影響する状態を変更した場合に
 `layoutUi()` を呼び出してください。
 行／列の flex 配置、重ね合わせ、動的テキスト、クリック／ホバーイベント、
 スクロール領域のクリッピングを提供します。既存の mod 画面はこの API へ自動移行しません。
 背景色・文字色・枠線色は `#RRGGBB` または `#AARRGGBB` 形式のカラーコード文字列で指定します。
+任意のノードには `.tooltip(Component.literal("説明"))` または
+`.tooltip(() -> List.of(...))` でツールチップを設定できます。`ItemNode` は既定で
+ItemStack のツールチップを表示し、同じ `.tooltip(...)` 設定で内容を置き換えられます。
