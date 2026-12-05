@@ -44,7 +44,7 @@ public final class ButtonNode extends UiNode<ButtonNode> {
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0.0F);
         graphics.pose().scale(scale, scale, 1.0F);
-        graphics.drawString(font, text, 0, 0, style().textColor(), style().textShadow());
+        graphics.drawString(font, text, 0, 0, style().textColorArgb(), style().textShadow());
         graphics.pose().popPose();
     }
 

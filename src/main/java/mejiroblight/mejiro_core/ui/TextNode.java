@@ -47,7 +47,7 @@ public final class TextNode extends UiNode<TextNode> {
                 component.getVisualOrderText(),
                 style().paddingLeft() / scale,
                 0,
-                style().textColor(),
+                style().textColorArgb(),
                 style().textShadow());
         graphics.pose().popPose();
     }

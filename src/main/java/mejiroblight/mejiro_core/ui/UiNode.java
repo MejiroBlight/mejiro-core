@@ -213,16 +213,16 @@ public abstract class UiNode<N extends UiNode<N>> {
         int right = x + bounds.width();
         int bottom = y + bounds.height();
         if (hovered && style.hasHoverBackgroundColor()) {
-            graphics.fill(x, y, right, bottom, style.hoverBackgroundColor());
+            graphics.fill(x, y, right, bottom, style.hoverBackgroundColorArgb());
         } else if (style.hasBackgroundColor()) {
-            graphics.fill(x, y, right, bottom, style.backgroundColor());
+            graphics.fill(x, y, right, bottom, style.backgroundColorArgb());
         }
         if (style.hasBorderColor() && style.borderWidth() > 0) {
             int borderWidth = Math.min(style.borderWidth(), Math.min(bounds.width(), bounds.height()));
-            graphics.fill(x, y, right, y + borderWidth, style.borderColor());
-            graphics.fill(x, bottom - borderWidth, right, bottom, style.borderColor());
-            graphics.fill(x, y + borderWidth, x + borderWidth, bottom - borderWidth, style.borderColor());
-            graphics.fill(right - borderWidth, y + borderWidth, right, bottom - borderWidth, style.borderColor());
+            graphics.fill(x, y, right, y + borderWidth, style.borderColorArgb());
+            graphics.fill(x, bottom - borderWidth, right, bottom, style.borderColorArgb());
+            graphics.fill(x, y + borderWidth, x + borderWidth, bottom - borderWidth, style.borderColorArgb());
+            graphics.fill(right - borderWidth, y + borderWidth, right, bottom - borderWidth, style.borderColorArgb());
         }
     }
 

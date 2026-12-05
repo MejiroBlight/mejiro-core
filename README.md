@@ -34,22 +34,36 @@ API は `mejiroblight.mejiro_core` パッケージ以下に配置します。
 
 `mejiroblight.mejiro_core.ui` は、Minecraft の `GuiGraphics` と組み合わせて使う
 Java 製の UI ノード／レイアウト API です。`UiComponents` でノードを組み立て、
-`UiHost` を Screen または ContainerScreen に保持して描画・入力を委譲します。
+`UiHost` を Screen に保持して描画・入力を委譲します。ContainerScreen では
+`UiContainerScreen<M>` を継承し、`createUi()` からルートノードを返すだけで
+初期化・レイアウト・描画・クリック／マウス移動／スクロール入力が接続されます。
+`UiComponents.row(...)` と `column(...)` は子要素を順番に配置し、`gap` と `flexGrow`
+で間隔や余白の分配を指定します。重ね合わせが必要な箇所には `box(...)` を使い、
+通常の配置は座標ではなく親子関係とスタイルで表現できます。
 
 ```java
-UiNode<?> root = UiComponents.column(
-        UiComponents.text("Instrument"),
-        UiComponents.row(
-                UiComponents.button("Play", event -> play()),
-                UiComponents.button("Stop", event -> stop())
-        )
-).style(UiStyle.builder().padding(8).gap(4).build());
-UiHost ui = new UiHost(root);
+public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
+    public ExampleScreen(ExampleMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+    }
+
+    @Override
+    protected UiNode<?> createUi() {
+        return UiComponents.column(
+                UiComponents.text("Instrument"),
+                UiComponents.row(
+                        UiComponents.button("Play", event -> play()),
+                        UiComponents.button("Stop", event -> stop())
+                )
+        ).style(UiStyle.builder().padding(8).gap(4).build());
+    }
+}
 ```
 
-Screen の `init`（および画面サイズ変更時）で `ui.layout(x, y, width, height)` を呼び、
-`render` から `ui.render(...)`、クリック・マウス移動・スクロール処理からそれぞれ
-`mouseClicked(...)`、`mouseMoved(...)`、`mouseScrolled(...)` を呼び出します。
-ノードのサイズや配置に影響する状態を変更した場合は、再度 `layout` を実行してください。
+`UiHost` を直接利用する場合は、Screen の `init`（および画面サイズ変更時）で
+`ui.layout(x, y, width, height)` を呼び、描画と入力をそれぞれ委譲します。
+`UiContainerScreen` では、ノードのサイズや配置に影響する状態を変更した場合に
+`layoutUi()` を呼び出してください。
 行／列の flex 配置、重ね合わせ、動的テキスト、クリック／ホバーイベント、
 スクロール領域のクリッピングを提供します。既存の mod 画面はこの API へ自動移行しません。
+背景色・文字色・枠線色は `#RRGGBB` または `#AARRGGBB` 形式のカラーコード文字列で指定します。

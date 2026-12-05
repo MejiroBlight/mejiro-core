@@ -15,14 +15,18 @@ public final class UiStyle {
     private final int paddingLeft;
     private final int gap;
     private final float flexGrow;
-    private final int backgroundColor;
+    private final String backgroundColor;
+    private final int backgroundColorArgb;
     private final boolean hasBackgroundColor;
-    private final int hoverBackgroundColor;
+    private final String hoverBackgroundColor;
+    private final int hoverBackgroundColorArgb;
     private final boolean hasHoverBackgroundColor;
-    private final int borderColor;
+    private final String borderColor;
+    private final int borderColorArgb;
     private final boolean hasBorderColor;
     private final int borderWidth;
-    private final int textColor;
+    private final String textColor;
+    private final int textColorArgb;
     private final int fontSize;
     private final boolean textShadow;
 
@@ -40,13 +44,23 @@ public final class UiStyle {
         gap = builder.gap;
         flexGrow = builder.flexGrow;
         backgroundColor = builder.backgroundColor;
+        backgroundColorArgb = hasColor(builder.backgroundColor)
+                ? parseColorCode(builder.backgroundColor)
+                : 0;
         hasBackgroundColor = builder.hasBackgroundColor;
         hoverBackgroundColor = builder.hoverBackgroundColor;
+        hoverBackgroundColorArgb = hasColor(builder.hoverBackgroundColor)
+                ? parseColorCode(builder.hoverBackgroundColor)
+                : 0;
         hasHoverBackgroundColor = builder.hasHoverBackgroundColor;
         borderColor = builder.borderColor;
+        borderColorArgb = hasColor(builder.borderColor)
+                ? parseColorCode(builder.borderColor)
+                : 0;
         hasBorderColor = builder.hasBorderColor;
         borderWidth = builder.borderWidth;
         textColor = builder.textColor;
+        textColorArgb = parseColorCode(builder.textColor);
         fontSize = builder.fontSize;
         textShadow = builder.textShadow;
     }
@@ -103,24 +117,36 @@ public final class UiStyle {
         return flexGrow;
     }
 
-    public int backgroundColor() {
+    public String backgroundColor() {
         return backgroundColor;
+    }
+
+    int backgroundColorArgb() {
+        return backgroundColorArgb;
     }
 
     public boolean hasBackgroundColor() {
         return hasBackgroundColor;
     }
 
-    public int hoverBackgroundColor() {
+    public String hoverBackgroundColor() {
         return hoverBackgroundColor;
+    }
+
+    int hoverBackgroundColorArgb() {
+        return hoverBackgroundColorArgb;
     }
 
     public boolean hasHoverBackgroundColor() {
         return hasHoverBackgroundColor;
     }
 
-    public int borderColor() {
+    public String borderColor() {
         return borderColor;
+    }
+
+    int borderColorArgb() {
+        return borderColorArgb;
     }
 
     public boolean hasBorderColor() {
@@ -131,8 +157,12 @@ public final class UiStyle {
         return borderWidth;
     }
 
-    public int textColor() {
+    public String textColor() {
         return textColor;
+    }
+
+    int textColorArgb() {
+        return textColorArgb;
     }
 
     public int fontSize() {
@@ -156,14 +186,14 @@ public final class UiStyle {
         private int paddingLeft;
         private int gap;
         private float flexGrow;
-        private int backgroundColor;
+        private String backgroundColor;
         private boolean hasBackgroundColor;
-        private int hoverBackgroundColor;
+        private String hoverBackgroundColor;
         private boolean hasHoverBackgroundColor;
-        private int borderColor;
+        private String borderColor;
         private boolean hasBorderColor;
         private int borderWidth;
-        private int textColor = 0xFFFFFFFF;
+        private String textColor = "#FFFFFFFF";
         private int fontSize = 9;
         private boolean textShadow = true;
 
@@ -217,27 +247,27 @@ public final class UiStyle {
             return this;
         }
 
-        public Builder backgroundColor(int color) {
-            backgroundColor = color;
+        public Builder backgroundColor(String colorCode) {
+            backgroundColor = validatedColor(colorCode);
             hasBackgroundColor = true;
             return this;
         }
 
-        public Builder hoverBackgroundColor(int color) {
-            hoverBackgroundColor = color;
+        public Builder hoverBackgroundColor(String colorCode) {
+            hoverBackgroundColor = validatedColor(colorCode);
             hasHoverBackgroundColor = true;
             return this;
         }
 
-        public Builder border(int color, int width) {
-            borderColor = color;
+        public Builder border(String colorCode, int width) {
+            borderColor = validatedColor(colorCode);
             borderWidth = nonNegative(width, "border width");
             hasBorderColor = width > 0;
             return this;
         }
 
-        public Builder textColor(int color) {
-            textColor = color;
+        public Builder textColor(String colorCode) {
+            textColor = validatedColor(colorCode);
             return this;
         }
 
@@ -271,5 +301,25 @@ public final class UiStyle {
             }
             return value;
         }
+
+        private static String validatedColor(String colorCode) {
+            parseColorCode(colorCode);
+            return colorCode;
+        }
+    }
+
+    private static boolean hasColor(String colorCode) {
+        return colorCode != null;
+    }
+
+    private static int parseColorCode(String colorCode) {
+        if (colorCode == null || !colorCode.matches("#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")) {
+            throw new IllegalArgumentException(
+                    "Color must be a #RRGGBB or #AARRGGBB hex code");
+        }
+        long value = Long.parseLong(colorCode.substring(1), 16);
+        return colorCode.length() == 7
+                ? (int) (0xFF000000L | value)
+                : (int) value;
     }
 }
