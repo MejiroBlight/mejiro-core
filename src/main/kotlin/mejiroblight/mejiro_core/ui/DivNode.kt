@@ -9,11 +9,47 @@ import kotlin.math.roundToInt
 class DivNode : UiNode<DivNode>() {
     private var scrollOffsetX = 0
     private var scrollOffsetY = 0
+    private var draggingScrollbar: ScrollAxis? = null
+    private var scrollbarDragOffset = 0.0
     private var contentWidth = 0
     private var contentHeight = 0
     private var contentBounds = LayoutRect(0, 0, 0, 0)
 
     override fun self(): DivNode = this
+
+    override fun render(
+        graphics: GuiGraphics,
+        mouseX: Int,
+        mouseY: Int,
+        partialTick: Float
+    ) {
+        if (!isVisible()) return
+        super.render(graphics, mouseX, mouseY, partialTick)
+        scrollbarGeometries().forEach { scrollbar ->
+            graphics.fill(
+                scrollbar.track.x(),
+                scrollbar.track.y(),
+                scrollbar.track.x() + scrollbar.track.width(),
+                scrollbar.track.y() + scrollbar.track.height(),
+                SCROLLBAR_TRACK_COLOR
+            )
+            val thumbColor = if (
+                draggingScrollbar == scrollbar.axis ||
+                scrollbar.thumb.contains(mouseX.toDouble(), mouseY.toDouble())
+            ) {
+                SCROLLBAR_THUMB_HOVER_COLOR
+            } else {
+                SCROLLBAR_THUMB_COLOR
+            }
+            graphics.fill(
+                scrollbar.thumb.x(),
+                scrollbar.thumb.y(),
+                scrollbar.thumb.x() + scrollbar.thumb.width(),
+                scrollbar.thumb.y() + scrollbar.thumb.height(),
+                thumbColor
+            )
+        }
+    }
 
     override fun layoutChildren(content: LayoutRect) {
         contentBounds = content
@@ -22,6 +58,51 @@ class DivNode : UiNode<DivNode>() {
         } else {
             layoutFlex(content)
         }
+    }
+
+    override fun dispatchAuxiliaryMouseClick(
+        mouseX: Double,
+        mouseY: Double,
+        button: Int
+    ): Boolean {
+        if (button == 0 && isVisible() && isEnabled() && bounds().contains(mouseX, mouseY)) {
+            val scrollbar = scrollbarGeometries()
+                .firstOrNull { it.track.contains(mouseX, mouseY) }
+            if (scrollbar != null) {
+                draggingScrollbar = scrollbar.axis
+                scrollbarDragOffset = if (scrollbar.thumb.contains(mouseX, mouseY)) {
+                    mouseCoordinate(scrollbar.axis, mouseX, mouseY) -
+                        scrollbarThumbStart(scrollbar)
+                } else {
+                    scrollbar.thumbLength / 2.0
+                }
+                updateScrollbarDrag(mouseX, mouseY)
+                return true
+            }
+        }
+        return super.dispatchAuxiliaryMouseClick(mouseX, mouseY, button)
+    }
+
+    override fun dispatchMouseDragged(
+        mouseX: Double,
+        mouseY: Double,
+        button: Int,
+        dragX: Double,
+        dragY: Double
+    ): Boolean {
+        if (draggingScrollbar != null) {
+            if (button == 0) updateScrollbarDrag(mouseX, mouseY)
+            return true
+        }
+        return super.dispatchMouseDragged(mouseX, mouseY, button, dragX, dragY)
+    }
+
+    override fun dispatchMouseReleased(button: Int): Boolean {
+        if (button == 0 && draggingScrollbar != null) {
+            draggingScrollbar = null
+            return true
+        }
+        return super.dispatchMouseReleased(button)
     }
 
     private fun layoutBlock(content: LayoutRect) {
@@ -400,6 +481,129 @@ class DivNode : UiNode<DivNode>() {
         return this
     }
 
+    private fun scrollbarGeometries(): List<ScrollbarGeometry> {
+        val verticalRange = maxScrollY(contentBounds.height())
+        val horizontalRange = maxScrollX(contentBounds.width())
+        val showVertical = style().overflowY() == Overflow.SCROLLABLE && verticalRange > 0
+        val showHorizontal = style().overflowX() == Overflow.SCROLLABLE && horizontalRange > 0
+        val verticalThickness = if (showVertical) {
+            minOf(SCROLLBAR_THICKNESS, contentBounds.width())
+        } else 0
+        val horizontalThickness = if (showHorizontal) {
+            minOf(SCROLLBAR_THICKNESS, contentBounds.height())
+        } else 0
+        val scrollbars = ArrayList<ScrollbarGeometry>(2)
+
+        if (showVertical && verticalThickness > 0) {
+            val track = LayoutRect(
+                contentBounds.x() + contentBounds.width() - verticalThickness,
+                contentBounds.y(),
+                verticalThickness,
+                maxOf(0, contentBounds.height() - horizontalThickness)
+            )
+            createScrollbarGeometry(
+                ScrollAxis.VERTICAL,
+                track,
+                verticalRange,
+                contentBounds.height(),
+                scrollOffsetY
+            )?.let(scrollbars::add)
+        }
+
+        if (showHorizontal && horizontalThickness > 0) {
+            val track = LayoutRect(
+                contentBounds.x(),
+                contentBounds.y() + contentBounds.height() - horizontalThickness,
+                maxOf(0, contentBounds.width() - verticalThickness),
+                horizontalThickness
+            )
+            createScrollbarGeometry(
+                ScrollAxis.HORIZONTAL,
+                track,
+                horizontalRange,
+                contentBounds.width(),
+                scrollOffsetX
+            )?.let(scrollbars::add)
+        }
+        return scrollbars
+    }
+
+    private fun createScrollbarGeometry(
+        axis: ScrollAxis,
+        track: LayoutRect,
+        scrollRange: Int,
+        viewportSize: Int,
+        scrollOffset: Int
+    ): ScrollbarGeometry? {
+        val trackLength = if (axis == ScrollAxis.VERTICAL) track.height() else track.width()
+        if (trackLength <= 0) return null
+        val contentSize = viewportSize.toLong() + scrollRange
+        val proportionalThumbLength =
+            (trackLength.toDouble() * viewportSize / contentSize).roundToInt()
+        val thumbLength = minOf(
+            trackLength,
+            maxOf(SCROLLBAR_MIN_THUMB_SIZE, proportionalThumbLength)
+        )
+        val thumbTravel = trackLength - thumbLength
+        val thumbPosition = if (thumbTravel == 0) {
+            0
+        } else {
+            (thumbTravel.toDouble() * scrollOffset / scrollRange).roundToInt()
+        }
+        val thumb = if (axis == ScrollAxis.VERTICAL) {
+            LayoutRect(
+                track.x(),
+                track.y() + thumbPosition,
+                track.width(),
+                thumbLength
+            )
+        } else {
+            LayoutRect(
+                track.x() + thumbPosition,
+                track.y(),
+                thumbLength,
+                track.height()
+            )
+        }
+        return ScrollbarGeometry(axis, track, thumb, trackLength, thumbLength, scrollRange)
+    }
+
+    private fun scrollbarThumbStart(scrollbar: ScrollbarGeometry): Int =
+        if (scrollbar.axis == ScrollAxis.VERTICAL) scrollbar.thumb.y() else scrollbar.thumb.x()
+
+    private fun mouseCoordinate(axis: ScrollAxis, mouseX: Double, mouseY: Double): Double =
+        if (axis == ScrollAxis.VERTICAL) mouseY else mouseX
+
+    private fun updateScrollbarDrag(mouseX: Double, mouseY: Double) {
+        val axis = draggingScrollbar ?: return
+        val scrollbar = scrollbarGeometries().firstOrNull { it.axis == axis } ?: run {
+            draggingScrollbar = null
+            return
+        }
+        val trackStart = if (axis == ScrollAxis.VERTICAL) {
+            scrollbar.track.y()
+        } else {
+            scrollbar.track.x()
+        }
+        val thumbTravel = scrollbar.trackLength - scrollbar.thumbLength
+        val desiredThumbStart = mouseCoordinate(axis, mouseX, mouseY) -
+            scrollbarDragOffset - trackStart
+        val scrollOffset = if (thumbTravel <= 0) {
+            0
+        } else {
+            (
+                desiredThumbStart.coerceIn(0.0, thumbTravel.toDouble()) /
+                    thumbTravel * scrollbar.scrollRange
+                ).roundToInt()
+        }
+        if (axis == ScrollAxis.VERTICAL) {
+            scrollOffsetY = scrollOffset
+        } else {
+            scrollOffsetX = scrollOffset
+        }
+        invalidateLayout()
+    }
+
     private fun maxScrollX(viewportWidth: Int): Int =
         if (style().overflowX() == Overflow.SCROLLABLE) {
             maxOf(0, contentWidth - viewportWidth)
@@ -428,7 +632,26 @@ class DivNode : UiNode<DivNode>() {
         var crossSize: Int = 0
     )
 
+    private enum class ScrollAxis {
+        HORIZONTAL,
+        VERTICAL
+    }
+
+    private data class ScrollbarGeometry(
+        val axis: ScrollAxis,
+        val track: LayoutRect,
+        val thumb: LayoutRect,
+        val trackLength: Int,
+        val thumbLength: Int,
+        val scrollRange: Int
+    )
+
     companion object {
         private const val SCROLL_STEP = 20
+        private const val SCROLLBAR_THICKNESS = 6
+        private const val SCROLLBAR_MIN_THUMB_SIZE = 8
+        private const val SCROLLBAR_TRACK_COLOR = 0x66000000
+        private val SCROLLBAR_THUMB_COLOR = 0xFF777777.toInt()
+        private val SCROLLBAR_THUMB_HOVER_COLOR = 0xFFB7B7B7.toInt()
     }
 }

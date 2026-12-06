@@ -50,15 +50,13 @@ class UiSlotDemoScreen(
                 { style -> style.textColor("#FFE7D8BF") },
                 { "Progress: ${menu.progress()} / ${menu.processDuration()}" }
             ),
-            UiComponents.div(
-                { style ->
-                    style.display(Display.FLEX)
-                        .flexDirection(FlexDirection.ROW)
-                        .gap(8)
-                },
-                UiComponents.slot(menu.uiSlot(UiSlotDemoMenu.SAMPLE_IRON_SLOT)),
-                UiComponents.slot(menu.uiSlot(UiSlotDemoMenu.SAMPLE_GOLD_SLOT)),
-                UiComponents.slot(menu.uiSlot(UiSlotDemoMenu.SAMPLE_EMERALD_SLOT))
+            UiComponents.slotGrid(
+                listOf(
+                    menu.uiSlot(UiSlotDemoMenu.SAMPLE_IRON_SLOT),
+                    menu.uiSlot(UiSlotDemoMenu.SAMPLE_GOLD_SLOT),
+                    menu.uiSlot(UiSlotDemoMenu.SAMPLE_EMERALD_SLOT)
+                ),
+                3
             )
         )
 

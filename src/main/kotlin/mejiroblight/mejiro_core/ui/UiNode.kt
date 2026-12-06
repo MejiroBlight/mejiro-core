@@ -201,7 +201,8 @@ abstract class UiNode<N : UiNode<N>> {
         renderChildren(graphics, mouseX, mouseY, partialTick)
     }
 
-    fun dispatchMouseClick(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    open fun dispatchMouseClick(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        if (dispatchAuxiliaryMouseClick(mouseX, mouseY, button)) return true
         val target = findTopmostHit(mouseX, mouseY) ?: return false
         val event = ClickEvent(target, mouseX, mouseY, button)
         var handled = false
@@ -216,6 +217,40 @@ abstract class UiNode<N : UiNode<N>> {
             current = current.parentNode
         }
         return handled
+    }
+
+    protected open fun dispatchAuxiliaryMouseClick(
+        mouseX: Double,
+        mouseY: Double,
+        button: Int
+    ): Boolean {
+        if (!visibleValue || !enabledValue || !boundsValue.contains(mouseX, mouseY)) return false
+        for (index in children.indices.reversed()) {
+            if (children[index].dispatchAuxiliaryMouseClick(mouseX, mouseY, button)) return true
+        }
+        return false
+    }
+
+    open fun dispatchMouseDragged(
+        mouseX: Double,
+        mouseY: Double,
+        button: Int,
+        dragX: Double,
+        dragY: Double
+    ): Boolean {
+        for (index in children.indices.reversed()) {
+            if (children[index].dispatchMouseDragged(mouseX, mouseY, button, dragX, dragY)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    open fun dispatchMouseReleased(button: Int): Boolean {
+        for (index in children.indices.reversed()) {
+            if (children[index].dispatchMouseReleased(button)) return true
+        }
+        return false
     }
 
     open fun dispatchMouseScroll(mouseX: Double, mouseY: Double, scrollDelta: Double): Boolean {

@@ -11,6 +11,11 @@ import net.minecraft.world.item.ItemStack
 
 object UiComponents {
     private val defaultStyle = Consumer<UiStyle.Builder> {}
+    private const val DEFAULT_SLOT_GRID_COLUMNS = 9
+    private const val MAIN_INVENTORY_SLOT_COUNT = 27
+    private const val HOTBAR_SLOT_COUNT = 9
+    private const val PLAYER_INVENTORY_SLOT_COUNT =
+        MAIN_INVENTORY_SLOT_COUNT + HOTBAR_SLOT_COUNT
 
     @JvmStatic
     fun div(vararg children: UiNode<*>): DivNode = div(defaultStyle, *children)
@@ -197,6 +202,60 @@ object UiComponents {
         styled(slot(slot), style)
 
     @JvmStatic
+    fun slotGrid(slots: List<Slot>): DivNode =
+        slotGrid(slots, DEFAULT_SLOT_GRID_COLUMNS)
+
+    @JvmStatic
+    fun slotGrid(slots: List<Slot>, columns: Int): DivNode =
+        slotGrid(defaultStyle, slots, columns)
+
+    @JvmStatic
+    fun slotGrid(
+        style: Consumer<UiStyle.Builder>,
+        slots: List<Slot>
+    ): DivNode = slotGrid(style, slots, DEFAULT_SLOT_GRID_COLUMNS)
+
+    @JvmStatic
+    fun slotGrid(
+        style: Consumer<UiStyle.Builder>,
+        slots: List<Slot>,
+        columns: Int
+    ): DivNode = styled(createSlotGrid(slots, columns), style)
+
+    @JvmStatic
+    fun playerInventory(slots: List<Slot>): DivNode =
+        playerInventory(defaultStyle, slots)
+
+    @JvmStatic
+    fun playerInventory(
+        style: Consumer<UiStyle.Builder>,
+        slots: List<Slot>
+    ): DivNode {
+        val checkedSlots = Objects.requireNonNull(slots, "slots")
+        require(checkedSlots.size == PLAYER_INVENTORY_SLOT_COUNT) {
+            "Player inventory requires 36 registered slots ordered as 27 inventory slots then 9 hotbar slots"
+        }
+        val inventoryGrid = createSlotGrid(
+            checkedSlots.subList(0, MAIN_INVENTORY_SLOT_COUNT),
+            DEFAULT_SLOT_GRID_COLUMNS
+        )
+        val hotbarGrid = createSlotGrid(
+            checkedSlots.subList(MAIN_INVENTORY_SLOT_COUNT, PLAYER_INVENTORY_SLOT_COUNT),
+            DEFAULT_SLOT_GRID_COLUMNS
+        )
+        val inventoryNode = div(
+            { builder ->
+                builder.display(Display.FLEX)
+                    .flexDirection(FlexDirection.COLUMN)
+                    .gap(4)
+            },
+            inventoryGrid,
+            hotbarGrid
+        )
+        return styled(inventoryNode, style)
+    }
+
+    @JvmStatic
     fun progressBar(progress: IntSupplier, maximum: IntSupplier): ProgressBarNode =
         ProgressBarNode(
             Objects.requireNonNull(progress, "progress"),
@@ -214,4 +273,28 @@ object UiComponents {
         node: N,
         configure: Consumer<UiStyle.Builder>
     ): N = node.style(Objects.requireNonNull(configure, "style"))
+
+    private fun createSlotGrid(slots: List<Slot>, columns: Int): DivNode {
+        val checkedSlots = Objects.requireNonNull(slots, "slots")
+        require(columns > 0) { "Slot grid columns must be positive" }
+        val rows = checkedSlots.chunked(columns).map { rowSlots ->
+            val slotNodes = rowSlots.map { menuSlot ->
+                slot({ style -> style.flexShrink(0f) }, menuSlot)
+            }
+            div(
+                { style ->
+                    style.display(Display.FLEX)
+                        .flexDirection(FlexDirection.ROW)
+                },
+                *slotNodes.toTypedArray()
+            )
+        }
+        return div(
+            { style ->
+                style.display(Display.FLEX)
+                    .flexDirection(FlexDirection.COLUMN)
+            },
+            *rows.toTypedArray()
+        )
+    }
 }

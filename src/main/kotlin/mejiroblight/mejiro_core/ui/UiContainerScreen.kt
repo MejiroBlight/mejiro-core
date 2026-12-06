@@ -66,6 +66,24 @@ abstract class UiContainerScreen<M : AbstractContainerMenu>(
         return handledByUi || super.mouseClicked(mouseX, mouseY, button)
     }
 
+    override fun mouseDragged(
+        mouseX: Double,
+        mouseY: Double,
+        button: Int,
+        dragX: Double,
+        dragY: Double
+    ): Boolean {
+        val handledByUi = uiHost?.mouseDragged(mouseX, mouseY, button, dragX, dragY) == true
+        syncUiSlots()
+        return handledByUi || super.mouseDragged(mouseX, mouseY, button, dragX, dragY)
+    }
+
+    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        val handledByUi = uiHost?.mouseReleased(mouseX, mouseY, button) == true
+        syncUiSlots()
+        return handledByUi || super.mouseReleased(mouseX, mouseY, button)
+    }
+
     override fun mouseMoved(mouseX: Double, mouseY: Double) {
         uiHost?.mouseMoved(mouseX, mouseY)
         syncUiSlots()

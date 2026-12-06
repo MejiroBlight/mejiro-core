@@ -167,6 +167,8 @@ flex item は既定で `flexGrow(0)`、`flexShrink(1)`、`flexBasis(-1)`（内�
 最小値が最大値を超える場合は最小値を優先します。
 `overflow(Overflow.HIDDEN)` は両軸をクリップし、
 `overflowY(Overflow.SCROLLABLE)` などで対象軸をスクロールできます。
+スクロール可能な内容が viewport を超えると、その軸のスクロールバーが表示されます。
+thumb のドラッグと track のクリックで移動でき、縦軸は従来どおりマウスホイールでも操作できます。
 `state`、`condition`、`each` も同じスタイル指定で子要素を配置します。
 角を丸めるには `.rounded(radius)` を使います。引数なしの `.rounded()` は半径 4 です。
 背景色と枠線の角に適用され、既定値 0 は角丸なしです。
@@ -193,6 +195,10 @@ Menu のスロット登録と画面から参照する名前を一か所に定義
 `UiContainerScreen` がレイアウト後にノードの位置を Menu のスロットへ反映します。
 従って Screen 側で座標を重複して指定する必要はありません。アイテムの保持や
 クリック／ドラッグ処理はバニラの Menu と Screen が引き続き担当します。
+複数スロットには `UiComponents.slotGrid(slots, columns)` を使えます。
+`UiComponents.playerInventory(slots)` は Menu に登録済みのプレイヤースロット36個を
+受け取り、main inventory の27個に続いて hotbar の9個を4pxの間隔で配置します。
+どちらも渡す `Slot` は Menu に登録済みのものを、表示順に指定してください。
 
 ```java
 public final class ExampleMenu extends UiSlotMenu {
@@ -226,4 +232,6 @@ UiComponents.progressBar(menu::progress, menu::processDuration)
 UiComponents.text { "Progress: ${menu.progress()} / ${menu.processDuration()}" }
 UiComponents.text(Component.translatable("gui.example.formatted_label"))
 UiComponents.textComponent { Component.translatable("gui.example.dynamic_formatted_label") }
+UiComponents.slotGrid(menuSlots, 3)
+UiComponents.playerInventory(playerInventorySlots)
 ```

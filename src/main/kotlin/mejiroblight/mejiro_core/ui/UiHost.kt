@@ -74,6 +74,24 @@ class UiHost(root: UiNode<*>) {
         return root.dispatchMouseClick(mouseX, mouseY, button)
     }
 
+    fun mouseDragged(
+        mouseX: Double,
+        mouseY: Double,
+        button: Int,
+        dragX: Double,
+        dragY: Double
+    ): Boolean {
+        pollStateNodes()
+        ensureLayout()
+        return root.dispatchMouseDragged(mouseX, mouseY, button, dragX, dragY)
+    }
+
+    fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        pollStateNodes()
+        ensureLayout()
+        return root.dispatchMouseReleased(button)
+    }
+
     fun mouseMoved(mouseX: Double, mouseY: Double) {
         pollStateNodes()
         ensureLayout()
