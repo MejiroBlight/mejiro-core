@@ -8,10 +8,13 @@ Minecraft 1.21.1 / NeoForge 21.1.x 向けの共通ライブラリ mod です。
 
 ## 開発
 
-- Java 21
+- Java 21 / Kotlin 2.2.20
 - ビルド: `.\gradlew.bat build`
 - 開発クライアント: `.\gradlew.bat runClient`
 - 開発サーバー: `.\gradlew.bat runServer`
+- Kotlin の実行環境として Kotlin for Forge 5.9.0 以降が必要です。
+
+実装は `src/main/kotlin` にあり、公開 API はJavaからも利用できます。
 
 ## 他の mod から利用する
 
@@ -36,15 +39,18 @@ API は `mejiroblight.mejiro_core` パッケージ以下に配置します。
 Java 製の UI ノード／レイアウト API です。`UiComponents` でノードを組み立て、
 `UiHost` を Screen に保持して描画・入力を委譲します。ContainerScreen では
 `UiContainerScreen<M>` を継承し、`createUi()` からルートノードを返すだけで
-初期化・レイアウト・描画・クリック／マウス移動／スクロール入力が接続されます。
-各コンポーネントのスタイルは、生成関数の先頭引数に渡す Consumer で設定します。
-`UiComponents.row(...)` と `column(...)` は子要素を順番に配置し、`gap` と `flexGrow`
-で間隔や余白の分配を指定します。重ね合わせが必要な箇所には `box(...)` を使い、
-通常の配置は座標ではなく親子関係とスタイルで表現できます。
+初期化・レイアウト・描画・入力が接続されます。
+
+コンテナは汎用の `div` ノードのみを使います。配置形式は `display`、
+flex の向きは `flexDirection`、スクロール／クリッピングは `overflow` スタイルで指定し、
+`gap` で間隔を設定します。Flexbox は `flexGrow`／`flexShrink`／`flexBasis`、
+`flexWrap`、`justifyContent`、`alignItems`／`alignSelf` に対応します。
+コンポーネントのスタイルは
+生成関数の先頭引数に渡す Consumer で設定します。
 
 ```java
 public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
-    private final UiState<String> title = new UiState<>("Instrument");
+    private int progress;
 
     public ExampleScreen(ExampleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -52,98 +58,116 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
 
     @Override
     protected UiNode<?> createUi() {
-        return UiComponents.column(
-                style -> style.padding(8).gap(4),
-                UiComponents.text(title),
-                UiComponents.row(
+        return UiComponents.div(
+                style -> style.display(Display.FLEX)
+                        .flexDirection(FlexDirection.COLUMN)
+                        .padding(8)
+                        .gap(4),
+                UiComponents.state(
+                        menu::progress,
+                        style -> style.display(Display.FLEX)
+                                .flexDirection(FlexDirection.COLUMN)
+                                .gap(4),
+                        UiComponents.text(
+                                style -> style.height(14),
+                                () -> "Progress: " + menu.progress())),
+                UiComponents.div(
+                        style -> style.display(Display.FLEX)
+                                .flexDirection(FlexDirection.ROW)
+                                .gap(4),
                         UiComponents.button("Play", event -> play()),
-                        UiComponents.button("Stop", event -> stop())
-                )
+                        UiComponents.button("Stop", event -> stop()))
         );
     }
 }
 ```
 
-`UiState<T>` は値の変更を通知する状態です。UIコンポーネントに渡す式の評価中に
-`UiState.get()` を呼ぶと、その状態が自動追跡されます。状態変更時には依存する値や条件だけを再評価し、
-必要なレイアウトを更新します。ノードを作り直す必要はありません。
-スタイル Consumer 内の `UiState.get()`、`visible(...)`、`enabled(...)`、ツールチップも
-同じ方法で追跡できます。
-`visible(false)` は描画と入力を止めますが、レイアウト上の領域は維持します。
-通常のラムダ形式の `StateGetter` でも、評価中に `UiState.get()` を呼べば追跡されます。
-`UiState` を読まない外部データは自動検知できないため、変更時に状態へ反映してください。
-追跡対象の式は状態を読むだけにし、副作用を持たせないでください。状態変更は UI のメインスレッドで行ってください。
+### Polling state と再構築
 
-イベント通知のないJavaフィールドや同期済みメニューデータは、`UiState.polling(...)` で読み取り元を
-登録できます。表示中のUIが依存している読み取り元を `UiHost` が描画前に一度ずつ確認し、
-値が変わった場合だけ依存ノードを更新します。`Supplier` はクライアント側で安全かつ軽量に
-読み取れる値を返してください。可変オブジェクトは前フレームの値と比較できるよう、
-コピー関数も指定してください。
+`UiComponents.state(polling, style, children...)` はリアクティブUIの基盤です。
+`polling` には `Supplier<?>` を1つ、または `Supplier<?>[]` を渡します。
+第二引数以降は `div` と同じ形式で、任意のスタイル Consumer と直接の子ノードを渡します。
+`UiHost` は描画・入力の前に、現在ツリー上にある `StateNode` の polling 値を確認します。
+値が `equals` で異なる場合、子ノードは作り直さずにレイアウトを更新します。
+子のテキストやラベルなど変化する値は、それぞれの Supplier から読み取ってください。
 
 ```java
-UiState<Integer> progress = UiState.polling(menu::progress);
-UiState<ItemStack> preview = UiState.polling(
-        () -> inventory.getItem(0),
-        ItemStack::copy);
+UiNode<?> counter = UiComponents.state(
+        () -> count,
+        style -> style.display(Display.FLEX)
+                .flexDirection(FlexDirection.COLUMN)
+                .gap(4),
+        UiComponents.text(() -> "Count: " + count),
+        UiComponents.button("+1", event -> count++));
 
-UiNode<?> ui = UiComponents.column(
-        UiComponents.text(() -> "Progress: " + progress.get()),
-        UiComponents.item(() -> preview.get()));
+UiNode<?> combined = UiComponents.state(
+        new Supplier<?>[] {menu::progress, menu::isCrafting},
+        style -> style.display(Display.FLEX),
+        UiComponents.text(
+                () -> menu.isCrafting() ? "Working: " + menu.progress() : "Idle"));
 ```
 
-```java
-UiState<Integer> count = new UiState<>(0);
-UiState<Boolean> showDetails = new UiState<>(true);
+Supplier はクライアント側で安全かつ軽量に読み取れる値を返し、副作用を持たせないでください。
+`List`、`Set`、`Map`、配列は
+値比較用にスナップショットされます。`ItemStack` はコピーして比較します。
+その他の可変オブジェクトは、Supplier から比較可能なコピーを返してください。
 
-UiNode<?> details = UiComponents.column(
-        UiComponents.text(() -> "Count: " + count.get()),
-        UiComponents.when(
-                () -> showDetails.get() && count.get() > 0,
-                () -> UiComponents.text("Details")));
+通常の Java フィールドや同期済みメニューデータも、Supplier から読めば監視できます。
+明示的な `UiState` や依存式の自動追跡は使わず、値の変更をポーリングで検出します。
+UIに影響するフィールドの変更はクライアントのUIスレッドで行ってください。
 
-count.set(1);
-showDetails.set(false);
-```
+### 条件とリスト
 
-ノード構成も `when`／`whenElse` と `each`／`eachRow` で状態に応じて差し替えられます。
-条件分岐は切り替わった側の supplier だけを評価します。`each` はリスト更新時に反復部分の
-子ノードを作り直します。`eachKeyed`／`eachKeyedRow` は一意なキーで既存ノードを再利用し、
-各項目の `UiState<T>` を更新します。どちらもリストは変更時に新しい値を `set(...)` してください。
+`condition` と `each` は polling state を内部で使います。
+条件が変わると選択中の子ノードを切り替え、リストが変わると項目ノードを作り直します。
+`eachKeyed` はキーの一意性を検証しますが、値が変わった際のノード再生成は
+`state` と同様に行います。
 
 ```java
-UiState<Boolean> showDetails = new UiState<>(false);
-UiState<List<String>> entries = new UiState<>(List.of("A", "B"));
-
-UiNode<?> content = UiComponents.column(
-        UiComponents.whenElse(
-                () -> showDetails.get(),
-                () -> UiComponents.text("Details"),
-                () -> UiComponents.text("Hidden")),
+UiNode<?> content = UiComponents.div(
+        style -> style.display(Display.FLEX)
+                .flexDirection(FlexDirection.COLUMN)
+                .gap(4),
+        UiComponents.condition(
+                () -> showDetails,
+                        style -> style.display(Display.FLEX)
+                                .flexDirection(FlexDirection.COLUMN),
+                        UiComponents.text("Details"))
+                        .conditionElse(UiComponents.text("Hidden")),
         UiComponents.each(
-                () -> entries.get(),
+                style -> style.display(Display.FLEX)
+                        .flexDirection(FlexDirection.COLUMN)
+                        .overflowY(Overflow.SCROLLABLE),
+                () -> entries,
                 entry -> UiComponents.text(entry)));
-
-showDetails.set(true);
-entries.set(List.of("A", "B", "C"));
 ```
 
-キー付き反復では、項目ノードを同じキーの間は維持できます。
-項目データを表示する式は `item.get()` を読むため、同一キーのデータ更新も追跡されます。
+`UiComponents.div(style, children...)` が唯一のレイアウトコンテナです。
+既定は縦方向の `BLOCK` 配置です。横並びや flex 配分には
+`display(Display.FLEX).flexDirection(FlexDirection.ROW)` を、縦方向の flex 配置には
+`display(Display.FLEX).flexDirection(FlexDirection.COLUMN)` を指定します。
+flex item は既定で `flexGrow(0)`、`flexShrink(1)`、`flexBasis(-1)`（内容サイズ）です。
+縮小は主軸の padding と margin を残して行います。`.flexWrap(FlexWrap.WRAP)` で
+項目を複数行／列に折り返し、`.justifyContent(...)` で主軸、
+`.alignItems(...)` または子側の `.alignSelf(...)` で交差軸を整列できます。
+交差軸整列は `STRETCH`（既定）、`FLEX_START`、`CENTER`、`FLEX_END`、
+主軸整列は `FLEX_START`（既定）、`FLEX_END`、`CENTER`、`SPACE_BETWEEN`、
+`SPACE_AROUND`、`SPACE_EVENLY` です。
+`overflow(Overflow.HIDDEN)` は両軸をクリップし、
+`overflowY(Overflow.SCROLLABLE)` などで対象軸をスクロールできます。
+`state`、`condition`、`each` も同じスタイル指定で子要素を配置します。
+角を丸めるには `.rounded(radius)` を使います。引数なしの `.rounded()` は半径 4 です。
+背景色と枠線の角に適用され、既定値 0 は角丸なしです。
 
-```java
-UiComponents.eachKeyed(
-        () -> entries.get(),
-        Entry::id,
-        item -> UiComponents.text(() -> item.get().name()));
-```
+テキスト、ラベル、アイテムは Supplier を直接受け取れるため、値だけが変わる場合は
+ノードを再生成する必要はありません。スタイルや表示／有効状態、子ツリーの構成を
+変化に合わせて更新する場合は、そのノードを該当する polling を持つ `state` の
+子として構成してください。条件による子ノード切り替えには
+`condition(...).conditionElse(...)`、リスト項目の生成には `each` を使います。
+`visible(false)` は描画と入力を止めますが、レイアウト上の領域は維持します。
 
-`UiHost` を直接利用する場合は、Screen の `init`（および画面サイズ変更時）で
-`ui.layout(x, y, width, height)` を呼び、描画と入力をそれぞれ委譲します。
-画面破棄時には `ui.dispose()` を呼び、状態購読を解除してください。
-`UiContainerScreen` では、ノードのサイズや配置に影響する状態を変更した場合に
-`layoutUi()` を呼び出してください。
-行／列の flex 配置、重ね合わせ、動的テキスト、クリック／ホバーイベント、
-スクロール領域のクリッピングを提供します。既存の mod 画面はこの API へ自動移行しません。
+flex 配置、動的テキスト、クリック／ホバーイベント、スクロール領域のクリッピングを提供します。
+既存の mod 画面はこの API へ自動移行しません。
 背景色・文字色・枠線色は `#RRGGBB` または `#AARRGGBB` 形式のカラーコード文字列で指定します。
 任意のノードには `.tooltip(Component.literal("説明"))` または
 `.tooltip(() -> List.of(...))` でツールチップを設定できます。`ItemNode` は既定で
