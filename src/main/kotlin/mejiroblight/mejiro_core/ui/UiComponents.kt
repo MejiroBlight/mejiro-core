@@ -2,7 +2,11 @@ package mejiroblight.mejiro_core.ui
 
 import java.util.Objects
 import java.util.function.BiFunction
+import java.util.function.BooleanSupplier
 import java.util.function.Consumer
+import java.util.function.DoubleConsumer
+import java.util.function.DoubleSupplier
+import java.util.function.IntConsumer
 import java.util.function.IntSupplier
 import java.util.function.Supplier
 import net.minecraft.network.chat.Component
@@ -123,6 +127,94 @@ object UiComponents {
         label: Component,
         onClick: UiEventHandler<ClickEvent>
     ): ButtonNode = styled(button(label, onClick), style)
+
+    @JvmStatic
+    fun textField(value: Supplier<String>, onChanged: Consumer<String>): TextFieldNode =
+        TextFieldNode(value, onChanged, Component.empty())
+
+    @JvmStatic
+    fun textField(
+        style: Consumer<UiStyle.Builder>,
+        value: Supplier<String>,
+        onChanged: Consumer<String>
+    ): TextFieldNode = styled(textField(value, onChanged), style)
+
+    @JvmStatic
+    fun textField(
+        value: Supplier<String>,
+        onChanged: Consumer<String>,
+        placeholder: Component
+    ): TextFieldNode = TextFieldNode(value, onChanged, placeholder)
+
+    @JvmStatic
+    fun textField(
+        style: Consumer<UiStyle.Builder>,
+        value: Supplier<String>,
+        onChanged: Consumer<String>,
+        placeholder: Component
+    ): TextFieldNode = styled(textField(value, onChanged, placeholder), style)
+
+    @JvmStatic
+    fun slider(
+        minimum: Double,
+        maximum: Double,
+        value: DoubleSupplier,
+        onChanged: DoubleConsumer
+    ): SliderNode = SliderNode(minimum, maximum, value, onChanged)
+
+    @JvmStatic
+    fun slider(
+        style: Consumer<UiStyle.Builder>,
+        minimum: Double,
+        maximum: Double,
+        value: DoubleSupplier,
+        onChanged: DoubleConsumer
+    ): SliderNode = styled(slider(minimum, maximum, value, onChanged), style)
+
+    @JvmStatic
+    fun radio(
+        label: Component,
+        selected: BooleanSupplier,
+        onSelect: Runnable
+    ): RadioNode = RadioNode(label, selected, onSelect)
+
+    @JvmStatic
+    fun radio(
+        style: Consumer<UiStyle.Builder>,
+        label: Component,
+        selected: BooleanSupplier,
+        onSelect: Runnable
+    ): RadioNode = styled(radio(label, selected, onSelect), style)
+
+    @JvmStatic
+    fun radio(
+        label: String,
+        selected: BooleanSupplier,
+        onSelect: Runnable
+    ): RadioNode = radio(Component.literal(label), selected, onSelect)
+
+    @JvmStatic
+    fun radio(
+        style: Consumer<UiStyle.Builder>,
+        label: String,
+        selected: BooleanSupplier,
+        onSelect: Runnable
+    ): RadioNode = styled(radio(label, selected, onSelect), style)
+
+    @JvmStatic
+    fun selectBox(
+        options: List<Component>,
+        selectedIndex: IntSupplier,
+        onSelected: IntConsumer
+    ): SelectBoxNode = SelectBoxNode(options, selectedIndex, onSelected)
+
+    @JvmStatic
+    fun selectBox(
+        style: Consumer<UiStyle.Builder>,
+        options: List<Component>,
+        selectedIndex: IntSupplier,
+        onSelected: IntConsumer
+    ): SelectBoxNode = styled(selectBox(options, selectedIndex, onSelected), style)
 
     @JvmStatic
     fun text(text: Supplier<String>): TextNode {

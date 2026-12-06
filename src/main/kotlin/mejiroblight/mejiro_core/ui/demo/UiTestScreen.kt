@@ -207,6 +207,14 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
         uiHost!!.mouseClicked(mouseX, mouseY, button) ||
                 super.mouseClicked(mouseX, mouseY, button)
 
+    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean =
+        uiHost!!.keyPressed(keyCode, scanCode, modifiers) ||
+                super.keyPressed(keyCode, scanCode, modifiers)
+
+    override fun charTyped(codePoint: Char, modifiers: Int): Boolean =
+        uiHost!!.charTyped(codePoint, modifiers) ||
+                super.charTyped(codePoint, modifiers)
+
     override fun mouseDragged(
         mouseX: Double,
         mouseY: Double,

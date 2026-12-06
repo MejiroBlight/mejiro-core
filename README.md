@@ -52,10 +52,19 @@ flex の向きは `flexDirection`、スクロール／クリッピングは `ove
 `children` 側の値が優先されます。孫ノードには自動で伝播しません。
 Button のラベルには文字列のほか `Component` も渡せます。
 動的な `Supplier<Component>` には `buttonComponent` を使います。
+入力部品として `textField`、`slider`、`radio`、`selectBox` も利用できます。
+値は Supplier で読み取り、ユーザー操作時に Consumer などの callback へ通知します。
+`selectBox` の選択肢は `List<Component>`、選択値は0始まりの index です。
+`UiContainerScreen` は TextField などへのキー入力を自動で転送します。
+独自 Screen で `UiHost` を使う場合は、`keyPressed` と `charTyped` も転送してください。
 
 ```java
 public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
     private int progress;
+    private String name = "";
+    private double volume = 0.5;
+    private boolean enabled;
+    private int selectedMode;
 
     public ExampleScreen(ExampleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -82,8 +91,26 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
                                 .gap(4)
                                 .children(childStyle -> childStyle.textColor("#FFE7D8BF")),
                         UiComponents.button("Play", event -> play()),
-                        UiComponents.button("Stop", event -> stop()))
+                        UiComponents.button("Stop", event -> stop())),
+                controls()
         );
+    }
+
+    private UiNode<?> controls() {
+        return UiComponents.div(
+                UiComponents.textField(
+                        () -> name,
+                        value -> name = value,
+                        Component.literal("Name")),
+                UiComponents.slider(0, 1, () -> volume, value -> volume = value),
+                UiComponents.radio(
+                        "Enabled",
+                        () -> enabled,
+                        () -> enabled = true),
+                UiComponents.selectBox(
+                        List.of(Component.literal("Easy"), Component.literal("Hard")),
+                        () -> selectedMode,
+                        index -> selectedMode = index));
     }
 }
 ```
@@ -167,8 +194,23 @@ flex item は既定で `flexGrow(0)`、`flexShrink(1)`、`flexBasis(-1)`（内�
 最小値が最大値を超える場合は最小値を優先します。
 `overflow(Overflow.HIDDEN)` は両軸をクリップし、
 `overflowY(Overflow.SCROLLABLE)` などで対象軸をスクロールできます。
-スクロール可能な内容が viewport を超えると、その軸のスクロールバーが表示されます。
+スクロール可能な軸は scrollbar の track 幅だけ gutter を確保し、内容領域の外側に
+スクロールバーを表示します。スクロール可能な内容が viewport を超えると track と thumb が描画されます。
 thumb のドラッグと track のクリックで移動でき、縦軸は従来どおりマウスホイールでも操作できます。
+`scrollbar(ScrollbarPart.SLIDER, style -> ...)` と
+`scrollbar(ScrollbarPart.THUMB, style -> ...)` で track と thumb を個別にスタイリングできます。
+縦スクロールバーの幅は slider の `width`、横スクロールバーの高さは `height` で設定します。
+対応する thumb の幅／高さは未指定なら track に合わせます。
+
+```java
+style -> style.overflowY(Overflow.SCROLLABLE)
+        .scrollbar(ScrollbarPart.SLIDER,
+                slider -> slider.width(8).backgroundColor("#66333333"))
+        .scrollbar(ScrollbarPart.THUMB,
+                thumb -> thumb.backgroundColor("#FFAAAAAA")
+                        .hoverBackgroundColor("#FFFFFFFF"))
+```
+
 `state`、`condition`、`each` も同じスタイル指定で子要素を配置します。
 角を丸めるには `.rounded(radius)` を使います。引数なしの `.rounded()` は半径 4 です。
 背景色と枠線の角に適用され、既定値 0 は角丸なしです。

@@ -27,6 +27,7 @@ abstract class UiNode<N : UiNode<N>> {
     private var enabledValue = true
     private var tooltipEnabledValue = true
     private var hoveredValue = false
+    private var keyboardFocusedValue = false
 
     protected abstract fun self(): N
 
@@ -108,6 +109,7 @@ abstract class UiNode<N : UiNode<N>> {
 
     fun isEnabled(): Boolean = enabledValue
     fun isHovered(): Boolean = hoveredValue
+    fun isKeyboardFocused(): Boolean = keyboardFocusedValue
     fun bounds(): LayoutRect = boundsValue
 
     fun children(): List<UiNode<*>> = Collections.unmodifiableList(children)
@@ -261,6 +263,18 @@ abstract class UiNode<N : UiNode<N>> {
         return false
     }
 
+    open fun acceptsKeyboardInput(): Boolean = false
+
+    open fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean = false
+
+    open fun charTyped(codePoint: Char, modifiers: Int): Boolean = false
+
+    internal fun setKeyboardFocused(focused: Boolean) {
+        if (keyboardFocusedValue == focused) return
+        keyboardFocusedValue = focused
+        onKeyboardFocusChanged(focused)
+    }
+
     fun findTopmostHit(mouseX: Double, mouseY: Double): UiNode<*>? {
         if (!visibleValue || !enabledValue || !boundsValue.contains(mouseX, mouseY)) return null
         for (index in children.indices.reversed()) {
@@ -302,6 +316,8 @@ abstract class UiNode<N : UiNode<N>> {
 
     protected open fun onStyleChanged(style: UiStyle) {}
 
+    protected open fun onKeyboardFocusChanged(focused: Boolean) {}
+
     fun pollStateTree() {
         pollState()
         children.toList().forEach(UiNode<*>::pollStateTree)
@@ -327,43 +343,47 @@ abstract class UiNode<N : UiNode<N>> {
     }
 
     protected fun renderBackground(graphics: GuiGraphics) {
-        val x = boundsValue.x()
-        val y = boundsValue.y()
-        val width = boundsValue.width()
-        val height = boundsValue.height()
-        val radius = styleValue.roundedRadius()
+        renderStyledBackground(graphics, boundsValue, styleValue, hoveredValue)
+    }
+
+    protected fun renderStyledBackground(
+        graphics: GuiGraphics,
+        bounds: LayoutRect,
+        style: UiStyle,
+        hovered: Boolean
+    ) {
         when {
-            hoveredValue && styleValue.hasHoverBackgroundColor() ->
+            hovered && style.hasHoverBackgroundColor() ->
                 fillRoundedRect(
                     graphics,
-                    x,
-                    y,
-                    width,
-                    height,
-                    radius,
-                    styleValue.hoverBackgroundColorArgb()
+                    bounds.x(),
+                    bounds.y(),
+                    bounds.width(),
+                    bounds.height(),
+                    style.roundedRadius(),
+                    style.hoverBackgroundColorArgb()
                 )
-            styleValue.hasBackgroundColor() ->
+            style.hasBackgroundColor() ->
                 fillRoundedRect(
                     graphics,
-                    x,
-                    y,
-                    width,
-                    height,
-                    radius,
-                    styleValue.backgroundColorArgb()
+                    bounds.x(),
+                    bounds.y(),
+                    bounds.width(),
+                    bounds.height(),
+                    style.roundedRadius(),
+                    style.backgroundColorArgb()
                 )
         }
-        if (styleValue.hasBorderColor() && styleValue.borderWidth() > 0) {
+        if (style.hasBorderColor() && style.borderWidth() > 0) {
             drawRoundedBorder(
                 graphics,
-                x,
-                y,
-                width,
-                height,
-                radius,
-                styleValue.borderWidth(),
-                styleValue.borderColorArgb()
+                bounds.x(),
+                bounds.y(),
+                bounds.width(),
+                bounds.height(),
+                style.roundedRadius(),
+                style.borderWidth(),
+                style.borderColorArgb()
             )
         }
     }

@@ -1,5 +1,7 @@
 package mejiroblight.mejiro_core.ui
 
+internal const val DEFAULT_SCROLLBAR_THICKNESS = 6
+
 enum class Display {
     BLOCK,
     FLEX
@@ -45,8 +47,15 @@ enum class Overflow {
     SCROLLABLE
 }
 
+enum class ScrollbarPart {
+    SLIDER,
+    THUMB
+}
+
 class UiStyle private constructor(builder: Builder) {
     internal val childrenStyleConfigurer = builder.childrenStyleConfigurerValue
+    private val scrollbarSliderStyle = builder.scrollbarSliderStyleValue
+    private val scrollbarThumbStyle = builder.scrollbarThumbStyleValue
     private val display = builder.displayValue
     private val flexDirection = builder.flexDirectionValue
     private val flexWrap = builder.flexWrapValue
@@ -93,6 +102,8 @@ class UiStyle private constructor(builder: Builder) {
 
     internal fun copyTo(builder: Builder) {
         builder.childrenStyleConfigurerValue = childrenStyleConfigurer
+        builder.scrollbarSliderStyleValue = scrollbarSliderStyle
+        builder.scrollbarThumbStyleValue = scrollbarThumbStyle
         builder.displayValue = display
         builder.flexDirectionValue = flexDirection
         builder.flexWrapValue = flexWrap
@@ -174,8 +185,16 @@ class UiStyle private constructor(builder: Builder) {
     fun fontSize(): Int = fontSize
     fun textShadow(): Boolean = textShadow
 
+    internal fun scrollbarStyle(part: ScrollbarPart): UiStyle? =
+        when (part) {
+            ScrollbarPart.SLIDER -> scrollbarSliderStyle
+            ScrollbarPart.THUMB -> scrollbarThumbStyle
+        }
+
     class Builder private constructor() {
         internal var childrenStyleConfigurerValue: java.util.function.Consumer<Builder>? = null
+        internal var scrollbarSliderStyleValue: UiStyle? = null
+        internal var scrollbarThumbStyleValue: UiStyle? = null
         internal var displayValue = Display.BLOCK
         internal var flexDirectionValue = FlexDirection.COLUMN
         internal var flexWrapValue = FlexWrap.NOWRAP
@@ -217,6 +236,27 @@ class UiStyle private constructor(builder: Builder) {
         fun children(style: java.util.function.Consumer<Builder>): Builder {
             childrenStyleConfigurerValue =
                 java.util.Objects.requireNonNull(style, "children")
+            return this
+        }
+
+        fun scrollbar(
+            part: ScrollbarPart,
+            style: java.util.function.Consumer<Builder>
+        ): Builder {
+            val checkedPart = java.util.Objects.requireNonNull(part, "part")
+            val scrollbarBuilder = UiStyle.builder()
+            UiStyle.defaultScrollbarStyle(checkedPart).copyTo(scrollbarBuilder)
+            val previousStyle = when (checkedPart) {
+                ScrollbarPart.SLIDER -> scrollbarSliderStyleValue
+                ScrollbarPart.THUMB -> scrollbarThumbStyleValue
+            }
+            previousStyle?.copyTo(scrollbarBuilder)
+            java.util.Objects.requireNonNull(style, "style").accept(scrollbarBuilder)
+            val scrollbarStyle = scrollbarBuilder.build()
+            when (checkedPart) {
+                ScrollbarPart.SLIDER -> scrollbarSliderStyleValue = scrollbarStyle
+                ScrollbarPart.THUMB -> scrollbarThumbStyleValue = scrollbarStyle
+            }
             return this
         }
 
@@ -411,8 +451,31 @@ class UiStyle private constructor(builder: Builder) {
     companion object {
         private val COLOR_PATTERN = Regex("#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
 
+        private val DEFAULT_SCROLLBAR_SLIDER_STYLE by lazy {
+            builder()
+                .width(DEFAULT_SCROLLBAR_THICKNESS)
+                .height(DEFAULT_SCROLLBAR_THICKNESS)
+                .rounded(DEFAULT_SCROLLBAR_THICKNESS / 2)
+                .backgroundColor("#66000000")
+                .build()
+        }
+
+        private val DEFAULT_SCROLLBAR_THUMB_STYLE by lazy {
+            builder()
+                .rounded(DEFAULT_SCROLLBAR_THICKNESS / 2)
+                .backgroundColor("#FF777777")
+                .hoverBackgroundColor("#FFB7B7B7")
+                .build()
+        }
+
         @JvmField
         val DEFAULT: UiStyle = builder().build()
+
+        internal fun defaultScrollbarStyle(part: ScrollbarPart): UiStyle =
+            when (part) {
+                ScrollbarPart.SLIDER -> DEFAULT_SCROLLBAR_SLIDER_STYLE
+                ScrollbarPart.THUMB -> DEFAULT_SCROLLBAR_THUMB_STYLE
+            }
 
         @JvmStatic
         fun builder(): Builder = Builder.create()

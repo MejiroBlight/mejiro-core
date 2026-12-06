@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics
 class UiHost(root: UiNode<*>) {
     private val root: UiNode<*> = Objects.requireNonNull(root, "root")
     private var hoveredNode: UiNode<*>? = null
+    private var keyboardFocusedNode: UiNode<*>? = null
     private var laidOut = false
     private var layoutDirty = true
     private var hasMousePosition = false
@@ -41,6 +42,7 @@ class UiHost(root: UiNode<*>) {
         if (!disposed) {
             root.detachFromHost()
             hoveredNode = null
+            setKeyboardFocus(null)
             laidOut = false
             disposed = true
         }
@@ -71,7 +73,32 @@ class UiHost(root: UiNode<*>) {
     fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
         pollStateNodes()
         ensureLayout()
-        return root.dispatchMouseClick(mouseX, mouseY, button)
+        val target = root.findTopmostHit(mouseX, mouseY)
+        val handled = root.dispatchMouseClick(mouseX, mouseY, button)
+        if (button == 0) setKeyboardFocus(target?.takeIf { it.acceptsKeyboardInput() })
+        return handled
+    }
+
+    fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+        pollStateNodes()
+        ensureLayout()
+        val focused = keyboardFocusedNode ?: return false
+        if (!isInTree(focused) || !focused.isVisible() || !focused.isEnabled()) {
+            setKeyboardFocus(null)
+            return false
+        }
+        return focused.keyPressed(keyCode, scanCode, modifiers)
+    }
+
+    fun charTyped(codePoint: Char, modifiers: Int): Boolean {
+        pollStateNodes()
+        ensureLayout()
+        val focused = keyboardFocusedNode ?: return false
+        if (!isInTree(focused) || !focused.isVisible() || !focused.isEnabled()) {
+            setKeyboardFocus(null)
+            return false
+        }
+        return focused.charTyped(codePoint, modifiers)
     }
 
     fun mouseDragged(
@@ -123,5 +150,18 @@ class UiHost(root: UiNode<*>) {
 
     private fun pollStateNodes() {
         if (!disposed) root.pollStateTree()
+    }
+
+    private fun setKeyboardFocus(node: UiNode<*>?) {
+        if (keyboardFocusedNode === node) return
+        keyboardFocusedNode?.setKeyboardFocused(false)
+        keyboardFocusedNode = node
+        keyboardFocusedNode?.setKeyboardFocused(true)
+    }
+
+    private fun isInTree(node: UiNode<*>): Boolean {
+        var current: UiNode<*>? = node
+        while (current != null && current !== root) current = current.parent()
+        return current === root
     }
 }
