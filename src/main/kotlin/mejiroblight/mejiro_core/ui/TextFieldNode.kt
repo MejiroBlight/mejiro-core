@@ -20,6 +20,8 @@ class TextFieldNode(
     private var selectionAnchor = 0
     private var scrollOffset = 0
     private var preparedForFocus = false
+    private var textStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var placeholderStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
     init {
         Objects.requireNonNull(value, "value")
@@ -34,6 +36,18 @@ class TextFieldNode(
     override fun measuredContentWidth(): Int = DEFAULT_WIDTH
 
     override fun measuredContentHeight(): Int = DEFAULT_HEIGHT
+
+    fun textStyle(style: Consumer<UiStyle.Builder>): TextFieldNode {
+        textStyleConfigurer = Objects.requireNonNull(style, "textStyle")
+        invalidateLayout()
+        return this
+    }
+
+    fun placeholderStyle(style: Consumer<UiStyle.Builder>): TextFieldNode {
+        placeholderStyleConfigurer = Objects.requireNonNull(style, "placeholderStyle")
+        invalidateLayout()
+        return this
+    }
 
     override fun acceptsKeyboardInput(): Boolean = true
 
@@ -134,7 +148,8 @@ class TextFieldNode(
     ) {
         val fieldBounds = bounds()
         val font = Minecraft.getInstance().font
-        val scale = textScale()
+        val textStyle = textStyle()
+        val scale = textScale(textStyle)
         val left = fieldBounds.x()
         val top = fieldBounds.y()
         val width = fieldBounds.width()
@@ -153,8 +168,12 @@ class TextFieldNode(
         val text = if (isKeyboardFocused()) textValue else currentValue()
         val contentX = left + HORIZONTAL_PADDING
         val contentWidth = maxOf(0, width - HORIZONTAL_PADDING * 2)
-        val baselineY = top + (height - font.lineHeight * scale) / 2f
         val visibleText = visibleText(font, text, contentWidth, scale)
+        val showingPlaceholder =
+            text.isEmpty() && !isKeyboardFocused() && !placeholder.string.isEmpty()
+        val displayStyle = if (showingPlaceholder) placeholderStyle() else textStyle
+        val displayScale = textScale(displayStyle)
+        val displayY = top + (height - font.lineHeight * displayScale) / 2f
         val selectionStart = minOf(cursorPosition, selectionAnchor)
         val selectionEnd = maxOf(cursorPosition, selectionAnchor)
         if (isKeyboardFocused() && selectionStart < selectionEnd) {
@@ -178,18 +197,29 @@ class TextFieldNode(
         graphics.enableScissor(contentX, top, contentX + contentWidth, top + height)
         try {
             graphics.pose().pushPose()
-            graphics.pose().translate(contentX.toDouble(), baselineY.toDouble(), 0.0)
-            graphics.pose().scale(scale, scale, 1f)
-            if (text.isEmpty() && !isKeyboardFocused() && !placeholder.string.isEmpty()) {
-                graphics.drawString(font, placeholder.visualOrderText, 0f, 0f, PLACEHOLDER_COLOR, false)
+            graphics.pose().translate(contentX.toDouble(), displayY.toDouble(), 0.0)
+            graphics.pose().scale(displayScale, displayScale, 1f)
+            if (showingPlaceholder) {
+                graphics.drawString(
+                    font,
+                    placeholder.visualOrderText,
+                    0f,
+                    0f,
+                    if (placeholderStyleConfigurer == null) {
+                        PLACEHOLDER_COLOR
+                    } else {
+                        displayStyle.textColorArgb()
+                    },
+                    displayStyle.textShadow()
+                )
             } else {
                 graphics.drawString(
                     font,
                     visibleText,
                     0f,
                     0f,
-                    style().textColorArgb(),
-                    style().textShadow()
+                    displayStyle.textColorArgb(),
+                    displayStyle.textShadow()
                 )
             }
             graphics.pose().popPose()
@@ -264,7 +294,7 @@ class TextFieldNode(
 
     private fun moveCursorTo(mouseX: Double) {
         val font = Minecraft.getInstance().font
-        val scale = textScale()
+        val scale = textScale(textStyle())
         val targetWidth = ((mouseX - bounds().x() - HORIZONTAL_PADDING) / scale)
             .coerceAtLeast(0.0)
         var position = scrollOffset.coerceIn(0, textValue.length)
@@ -311,7 +341,11 @@ class TextFieldNode(
         replaceSelection(clipboard)
     }
 
-    private fun textScale(): Float = style().fontSize() / 9f
+    private fun textStyle(): UiStyle = innerStyle(textStyleConfigurer)
+
+    private fun placeholderStyle(): UiStyle = innerStyle(placeholderStyleConfigurer)
+
+    private fun textScale(style: UiStyle): Float = style.fontSize() / 9f
 
     companion object {
         private const val DEFAULT_WIDTH = 120

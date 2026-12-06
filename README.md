@@ -55,6 +55,25 @@ Button のラベルには文字列のほか `Component` も渡せます。
 入力部品として `textField`、`slider`、`radio`、`selectBox` も利用できます。
 値は Supplier で読み取り、ユーザー操作時に Consumer などの callback へ通知します。
 `selectBox` の選択肢は `List<Component>`、選択値は0始まりの index です。
+各部品の内部要素は生成後の fluent API からスタイリングできます。
+Button は `labelStyle`、TextField は `textStyle`／`placeholderStyle`、
+Slider は `trackStyle`／`thumbStyle`、Radio は `markerStyle`／`labelStyle`、
+SelectBox は `controlStyle`／`labelStyle`／`optionStyle`／`arrowStyle` を使います。
+ProgressBar は `trackStyle` と `fillStyle`、slot grid は `slotStyle` で設定できます。
+
+```java
+UiComponents.button("Apply", event -> {})
+        .labelStyle(style -> style.fontSize(12).textColor("#FFFFDD88"));
+UiComponents.textField(() -> name, value -> name = value, Component.literal("Name"))
+        .textStyle(style -> style.textColor("#FFFFFFFF"))
+        .placeholderStyle(style -> style.textColor("#FF888888"));
+UiComponents.slider(0, 1, () -> volume, value -> volume = value)
+        .trackStyle(style -> style.height(6).backgroundColor("#FF333333"))
+        .thumbStyle(style -> style.width(12).rounded(6).backgroundColor("#FF66AAFF"));
+UiComponents.slotGrid(menuSlots, 9)
+        .slotStyle(style -> style.flexShrink(0f));
+```
+
 `UiContainerScreen` は TextField などへのキー入力を自動で転送します。
 独自 Screen で `UiHost` を使う場合は、`keyPressed` と `charTyped` も転送してください。
 
@@ -241,6 +260,8 @@ Menu のスロット登録と画面から参照する名前を一か所に定義
 `UiComponents.playerInventory(slots)` は Menu に登録済みのプレイヤースロット36個を
 受け取り、main inventory の27個に続いて hotbar の9個を4pxの間隔で配置します。
 どちらも渡す `Slot` は Menu に登録済みのものを、表示順に指定してください。
+slot は既定で `padding(1)`、背景色 `#FF51473D`、枠線 `#FF1B1815`（幅1px）です。
+`.slotStyle(style -> ...)` でグリッド内の全スロットに共通スタイルを適用できます。
 
 ```java
 public final class ExampleMenu extends UiSlotMenu {

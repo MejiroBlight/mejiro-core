@@ -346,6 +346,13 @@ abstract class UiNode<N : UiNode<N>> {
         renderStyledBackground(graphics, boundsValue, styleValue, hoveredValue)
     }
 
+    protected fun innerStyle(configure: Consumer<UiStyle.Builder>?): UiStyle {
+        val builder = UiStyle.builder()
+        styleValue.copyTo(builder)
+        configure?.accept(builder)
+        return builder.build()
+    }
+
     protected fun renderStyledBackground(
         graphics: GuiGraphics,
         bounds: LayoutRect,

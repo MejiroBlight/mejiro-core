@@ -1,6 +1,7 @@
 package mejiroblight.mejiro_core.ui
 
 import java.util.Objects
+import java.util.function.Consumer
 import java.util.function.Supplier
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
@@ -12,6 +13,8 @@ class ButtonNode private constructor(
     private val label: Supplier<String>?,
     private val componentLabel: Supplier<Component>?
 ) : UiNode<ButtonNode>() {
+    private var labelStyleConfigurer: Consumer<UiStyle.Builder>? = null
+
     constructor(label: Supplier<String>) : this(
         Objects.requireNonNull(label, "label"),
         null
@@ -26,11 +29,17 @@ class ButtonNode private constructor(
 
     override fun layoutChildren(content: LayoutRect) {}
 
+    fun labelStyle(style: Consumer<UiStyle.Builder>): ButtonNode {
+        labelStyleConfigurer = Objects.requireNonNull(style, "labelStyle")
+        invalidateLayout()
+        return this
+    }
+
     override fun measuredContentWidth(): Int =
-        (font().width(labelComponent()) * textScale()).roundToInt()
+        (font().width(labelComponent()) * textScale(labelStyle())).roundToInt()
 
     override fun measuredContentHeight(): Int =
-        (font().lineHeight * textScale()).roundToInt()
+        (font().lineHeight * textScale(labelStyle())).roundToInt()
 
     override fun renderContent(
         graphics: GuiGraphics,
@@ -40,7 +49,8 @@ class ButtonNode private constructor(
     ) {
         val font = font()
         val text = labelComponent()
-        val scale = textScale()
+        val labelStyle = labelStyle()
+        val scale = textScale(labelStyle)
         val textWidth = font.width(text)
         val x = bounds().x() + (bounds().width() - textWidth * scale) / 2f
         val y = bounds().y() + (bounds().height() - font.lineHeight * scale) / 2f
@@ -52,8 +62,8 @@ class ButtonNode private constructor(
             text.visualOrderText,
             0f,
             0f,
-            style().textColorArgb(),
-            style().textShadow()
+            labelStyle.textColorArgb(),
+            labelStyle.textShadow()
         )
         graphics.pose().popPose()
     }
@@ -73,7 +83,9 @@ class ButtonNode private constructor(
         )
     }
 
-    private fun textScale(): Float = style().fontSize() / 9f
+    private fun labelStyle(): UiStyle = innerStyle(labelStyleConfigurer)
+
+    private fun textScale(style: UiStyle): Float = style.fontSize() / 9f
 
     companion object {
         internal fun fromComponent(label: Supplier<Component>): ButtonNode =

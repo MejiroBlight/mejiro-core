@@ -1,6 +1,7 @@
 package mejiroblight.mejiro_core.ui
 
 import java.util.Objects
+import java.util.function.Consumer
 import java.util.function.DoubleConsumer
 import java.util.function.DoubleSupplier
 import net.minecraft.client.gui.GuiGraphics
@@ -15,6 +16,8 @@ class SliderNode(
 ) : UiNode<SliderNode>() {
     private var dragging = false
     private var dragOffset = 0.0
+    private var trackStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var thumbStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
     init {
         require(minimum.isFinite() && maximum.isFinite() && minimum < maximum) {
@@ -32,6 +35,18 @@ class SliderNode(
 
     override fun measuredContentHeight(): Int = DEFAULT_HEIGHT
 
+    fun trackStyle(style: Consumer<UiStyle.Builder>): SliderNode {
+        trackStyleConfigurer = Objects.requireNonNull(style, "trackStyle")
+        invalidateLayout()
+        return this
+    }
+
+    fun thumbStyle(style: Consumer<UiStyle.Builder>): SliderNode {
+        thumbStyleConfigurer = Objects.requireNonNull(style, "thumbStyle")
+        invalidateLayout()
+        return this
+    }
+
     override fun dispatchAuxiliaryMouseClick(
         mouseX: Double,
         mouseY: Double,
@@ -43,14 +58,14 @@ class SliderNode(
             return false
         }
         val thumbLeft = thumbLeft()
-        val thumbRight = thumbLeft + THUMB_WIDTH
+        val thumbRight = thumbLeft + thumbWidth()
         dragOffset = if (mouseX in thumbLeft.toDouble()..thumbRight.toDouble()) {
             mouseX - thumbLeft
         } else {
-            THUMB_WIDTH / 2.0
+            thumbWidth() / 2.0
         }
         dragging = true
-        updateFromMouse(mouseX - dragOffset + THUMB_WIDTH / 2.0)
+        updateFromMouse(mouseX - dragOffset + thumbWidth() / 2.0)
         return true
     }
 
@@ -64,7 +79,7 @@ class SliderNode(
         if (!dragging || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.dispatchMouseDragged(mouseX, mouseY, button, dragX, dragY)
         }
-        updateFromMouse(mouseX - dragOffset + THUMB_WIDTH / 2.0)
+        updateFromMouse(mouseX - dragOffset + thumbWidth() / 2.0)
         return true
     }
 
@@ -82,19 +97,36 @@ class SliderNode(
         mouseY: Int,
         partialTick: Float
     ) {
-        val left = bounds().x()
         val centerY = bounds().y() + bounds().height() / 2
         val trackLeft = trackLeft()
         val trackRight = trackRight()
-        graphics.fill(trackLeft, centerY - 2, trackRight, centerY + 2, TRACK_COLOR)
+        val trackStyle = trackStyle()
+        val trackHeight = dimensionOrDefault(trackStyle.height(), DEFAULT_TRACK_HEIGHT)
+        renderStyledBackground(
+            graphics,
+            LayoutRect(
+                trackLeft,
+                centerY - trackHeight / 2,
+                maxOf(0, trackRight - trackLeft),
+                trackHeight
+            ),
+            trackStyle,
+            false
+        )
+        val thumbStyle = thumbStyle()
+        val thumbWidth = thumbWidth(thumbStyle)
+        val thumbHeight = dimensionOrDefault(thumbStyle.height(), DEFAULT_THUMB_HEIGHT)
         val thumbLeft = thumbLeft()
-        val thumbTop = centerY - THUMB_HEIGHT / 2
-        graphics.fill(
-            thumbLeft,
-            thumbTop,
-            thumbLeft + THUMB_WIDTH,
-            thumbTop + THUMB_HEIGHT,
-            if (dragging || isHovered()) THUMB_HOVER_COLOR else THUMB_COLOR
+        renderStyledBackground(
+            graphics,
+            LayoutRect(
+                thumbLeft,
+                centerY - thumbHeight / 2,
+                thumbWidth,
+                thumbHeight
+            ),
+            thumbStyle,
+            dragging || isHovered()
         )
     }
 
@@ -118,18 +150,57 @@ class SliderNode(
         return trackLeft() + (travel * ratio).roundToInt()
     }
 
-    private fun trackLeft(): Int = bounds().x() + THUMB_WIDTH / 2
+    private fun trackLeft(): Int = bounds().x() + thumbWidth() / 2
 
     private fun trackRight(): Int =
-        maxOf(trackLeft(), bounds().x() + bounds().width() - THUMB_WIDTH / 2)
+        maxOf(trackLeft(), bounds().x() + bounds().width() - thumbWidth() / 2)
+
+    private fun trackStyle(): UiStyle = configuredPartStyle(
+        trackStyleConfigurer,
+        DEFAULT_TRACK_HEIGHT,
+        "#FF555555",
+        TRACK_RADIUS
+    )
+
+    private fun thumbStyle(): UiStyle = configuredPartStyle(
+        thumbStyleConfigurer,
+        DEFAULT_THUMB_HEIGHT,
+        "#FFE0E0E0",
+        THUMB_RADIUS,
+        "#FFFFFFFF"
+    )
+
+    private fun configuredPartStyle(
+        configure: Consumer<UiStyle.Builder>?,
+        defaultHeight: Int,
+        backgroundColor: String,
+        roundedRadius: Int,
+        hoverBackgroundColor: String? = null
+    ): UiStyle {
+        val builder = UiStyle.builder()
+            .height(defaultHeight)
+            .backgroundColor(backgroundColor)
+            .rounded(roundedRadius)
+        if (hoverBackgroundColor != null) {
+            builder.hoverBackgroundColor(hoverBackgroundColor)
+        }
+        configure?.accept(builder)
+        return builder.build()
+    }
+
+    private fun thumbWidth(style: UiStyle = thumbStyle()): Int =
+        dimensionOrDefault(style.width(), DEFAULT_THUMB_WIDTH)
+
+    private fun dimensionOrDefault(value: Int, default: Int): Int =
+        if (value >= 0) value else default
 
     companion object {
         private const val DEFAULT_WIDTH = 120
         private const val DEFAULT_HEIGHT = 20
-        private const val THUMB_WIDTH = 8
-        private const val THUMB_HEIGHT = 14
-        private const val TRACK_COLOR = 0xFF555555.toInt()
-        private const val THUMB_COLOR = 0xFFE0E0E0.toInt()
-        private const val THUMB_HOVER_COLOR = 0xFFFFFFFF.toInt()
+        private const val DEFAULT_TRACK_HEIGHT = 4
+        private const val DEFAULT_THUMB_WIDTH = 8
+        private const val DEFAULT_THUMB_HEIGHT = 14
+        private const val TRACK_RADIUS = 2
+        private const val THUMB_RADIUS = 2
     }
 }

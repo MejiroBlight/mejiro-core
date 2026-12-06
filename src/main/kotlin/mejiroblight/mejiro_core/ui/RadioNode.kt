@@ -2,6 +2,7 @@ package mejiroblight.mejiro_core.ui
 
 import java.util.Objects
 import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
@@ -14,6 +15,9 @@ class RadioNode(
     private val selected: BooleanSupplier,
     private val onSelect: Runnable
 ) : UiNode<RadioNode>() {
+    private var labelStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var markerStyleConfigurer: Consumer<UiStyle.Builder>? = null
+
     init {
         Objects.requireNonNull(label, "label")
         Objects.requireNonNull(selected, "selected")
@@ -24,11 +28,26 @@ class RadioNode(
 
     override fun layoutChildren(content: LayoutRect) {}
 
+    fun labelStyle(style: Consumer<UiStyle.Builder>): RadioNode {
+        labelStyleConfigurer = Objects.requireNonNull(style, "labelStyle")
+        invalidateLayout()
+        return this
+    }
+
+    fun markerStyle(style: Consumer<UiStyle.Builder>): RadioNode {
+        markerStyleConfigurer = Objects.requireNonNull(style, "markerStyle")
+        invalidateLayout()
+        return this
+    }
+
     override fun measuredContentWidth(): Int =
-        RADIO_SIZE + LABEL_GAP + (font().width(label) * textScale()).roundToInt()
+        markerWidth() + LABEL_GAP + (font().width(label) * textScale(labelStyle())).roundToInt()
 
     override fun measuredContentHeight(): Int =
-        maxOf(RADIO_SIZE, (font().lineHeight * textScale()).roundToInt())
+        maxOf(
+            markerHeight(),
+            (font().lineHeight * textScale(labelStyle())).roundToInt()
+        )
 
     override fun acceptsKeyboardInput(): Boolean = true
 
@@ -64,11 +83,23 @@ class RadioNode(
         partialTick: Float
     ) {
         val font = font()
-        val scale = textScale()
+        val labelStyle = labelStyle()
+        val markerStyle = markerStyle()
+        val scale = textScale(labelStyle)
         val bounds = bounds()
-        val centerX = bounds.x() + RADIO_SIZE / 2
+        val markerWidth = markerWidth(markerStyle)
+        val markerHeight = markerHeight(markerStyle)
+        val centerX = bounds.x() + markerWidth / 2
         val centerY = bounds.y() + bounds.height() / 2
-        val outerColor = if (isEnabled()) RADIO_BORDER_COLOR else DISABLED_COLOR
+        val outerColor = when {
+            !isEnabled() -> DISABLED_COLOR
+            markerStyle.hasBorderColor() -> markerStyle.borderColorArgb()
+            else -> RADIO_BORDER_COLOR
+        }
+        val selectedColor = when {
+            markerStyle.hasBackgroundColor() -> markerStyle.backgroundColorArgb()
+            else -> RADIO_SELECTED_COLOR
+        }
         if (isKeyboardFocused()) {
             graphics.fill(
                 bounds.x(),
@@ -85,12 +116,19 @@ class RadioNode(
                 FOCUS_COLOR
             )
         }
-        drawCircle(graphics, centerX, centerY, RADIO_SIZE / 2, outerColor)
+        drawEllipse(graphics, centerX, centerY, markerWidth / 2, markerHeight / 2, outerColor)
         if (isSelected()) {
-            drawCircle(graphics, centerX, centerY, RADIO_SIZE / 2 - 3, RADIO_SELECTED_COLOR)
+            drawEllipse(
+                graphics,
+                centerX,
+                centerY,
+                maxOf(0, markerWidth / 2 - 3),
+                maxOf(0, markerHeight / 2 - 3),
+                selectedColor
+            )
         }
 
-        val textX = bounds.x() + RADIO_SIZE + LABEL_GAP
+        val textX = bounds.x() + markerWidth + LABEL_GAP
         val textY = bounds.y() + (bounds.height() - font.lineHeight * scale) / 2f
         graphics.pose().pushPose()
         graphics.pose().translate(textX.toDouble(), textY.toDouble(), 0.0)
@@ -100,8 +138,8 @@ class RadioNode(
             label.visualOrderText,
             0f,
             0f,
-            if (isEnabled()) style().textColorArgb() else DISABLED_COLOR,
-            style().textShadow()
+            if (isEnabled()) labelStyle.textColorArgb() else DISABLED_COLOR,
+            labelStyle.textShadow()
         )
         graphics.pose().popPose()
     }
@@ -113,11 +151,39 @@ class RadioNode(
     private fun isSelected(): Boolean =
         selected.asBoolean
 
-    private fun textScale(): Float = style().fontSize() / 9f
+    private fun labelStyle(): UiStyle = innerStyle(labelStyleConfigurer)
 
-    private fun drawCircle(graphics: GuiGraphics, centerX: Int, centerY: Int, radius: Int, color: Int) {
-        for (dy in -radius..radius) {
-            val halfWidth = kotlin.math.sqrt((radius * radius - dy * dy).toDouble()).toInt()
+    private fun markerStyle(): UiStyle {
+        val builder = UiStyle.builder()
+            .width(DEFAULT_MARKER_SIZE)
+            .height(DEFAULT_MARKER_SIZE)
+            .border("#FFE0E0E0", 1)
+            .backgroundColor("#FF66AAFF")
+        markerStyleConfigurer?.accept(builder)
+        return builder.build()
+    }
+
+    private fun markerWidth(style: UiStyle = markerStyle()): Int =
+        if (style.width() >= 0) style.width() else DEFAULT_MARKER_SIZE
+
+    private fun markerHeight(style: UiStyle = markerStyle()): Int =
+        if (style.height() >= 0) style.height() else DEFAULT_MARKER_SIZE
+
+    private fun textScale(style: UiStyle): Float = style.fontSize() / 9f
+
+    private fun drawEllipse(
+        graphics: GuiGraphics,
+        centerX: Int,
+        centerY: Int,
+        radiusX: Int,
+        radiusY: Int,
+        color: Int
+    ) {
+        if (radiusX <= 0 || radiusY <= 0) return
+        for (dy in -radiusY..radiusY) {
+            val halfWidth = (
+                radiusX * kotlin.math.sqrt(1.0 - dy.toDouble() * dy / (radiusY * radiusY))
+                ).toInt()
             graphics.fill(
                 centerX - halfWidth,
                 centerY + dy,
@@ -129,7 +195,7 @@ class RadioNode(
     }
 
     private companion object {
-        const val RADIO_SIZE = 12
+        const val DEFAULT_MARKER_SIZE = 12
         const val LABEL_GAP = 5
         const val RADIO_BORDER_COLOR = 0xFFE0E0E0.toInt()
         const val RADIO_SELECTED_COLOR = 0xFF66AAFF.toInt()

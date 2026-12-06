@@ -117,8 +117,8 @@ abstract class UiContainerScreen<M : AbstractContainerMenu>(
 
     private fun syncUiSlots(node: UiNode<*>) {
         if (node is UiSlotNode) {
-            node.slot().x = node.bounds().x() - leftPos
-            node.slot().y = node.bounds().y() - topPos
+            node.slot().x = node.bounds().x() + node.style().paddingLeft() - leftPos
+            node.slot().y = node.bounds().y() + node.style().paddingTop() - topPos
         }
         node.children().forEach(::syncUiSlots)
     }

@@ -2,7 +2,9 @@ package mejiroblight.mejiro_core.ui
 
 import java.util.ArrayList
 import java.util.Collections
+import java.util.Locale
 import java.util.Objects
+import java.util.function.Consumer
 import java.util.function.IntConsumer
 import java.util.function.IntSupplier
 import net.minecraft.client.Minecraft
@@ -19,6 +21,10 @@ class SelectBoxNode(
     private val options: List<Component>
     private var expanded = false
     private var highlightedIndex = 0
+    private var controlStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var labelStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var optionStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var arrowStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
     init {
         Objects.requireNonNull(options, "options")
@@ -39,11 +45,38 @@ class SelectBoxNode(
 
     override fun measuredContentWidth(): Int = maxOf(
         DEFAULT_WIDTH,
-        options.maxOf { font().width(it) + HORIZONTAL_PADDING * 2 + ARROW_WIDTH }
+        options.maxOf {
+            (font().width(it) * textScale(labelStyle())).toInt() +
+                HORIZONTAL_PADDING * 2 + ARROW_WIDTH
+        }
     )
 
     override fun measuredContentHeight(): Int =
-        CONTROL_HEIGHT + if (expanded) options.size * OPTION_HEIGHT else 0
+        controlHeight() + if (expanded) options.size * optionHeight() else 0
+
+    fun controlStyle(style: Consumer<UiStyle.Builder>): SelectBoxNode {
+        controlStyleConfigurer = Objects.requireNonNull(style, "controlStyle")
+        invalidateLayout()
+        return this
+    }
+
+    fun labelStyle(style: Consumer<UiStyle.Builder>): SelectBoxNode {
+        labelStyleConfigurer = Objects.requireNonNull(style, "labelStyle")
+        invalidateLayout()
+        return this
+    }
+
+    fun optionStyle(style: Consumer<UiStyle.Builder>): SelectBoxNode {
+        optionStyleConfigurer = Objects.requireNonNull(style, "optionStyle")
+        invalidateLayout()
+        return this
+    }
+
+    fun arrowStyle(style: Consumer<UiStyle.Builder>): SelectBoxNode {
+        arrowStyleConfigurer = Objects.requireNonNull(style, "arrowStyle")
+        invalidateLayout()
+        return this
+    }
 
     override fun acceptsKeyboardInput(): Boolean = true
 
@@ -66,7 +99,7 @@ class SelectBoxNode(
             return false
         }
         val relativeY = mouseY - bounds().y()
-        if (relativeY < CONTROL_HEIGHT) {
+        if (relativeY < controlHeight()) {
             if (expanded) {
                 close()
             } else {
@@ -75,7 +108,9 @@ class SelectBoxNode(
                 invalidateLayout()
             }
         } else if (expanded) {
-            val optionIndex = ((relativeY - CONTROL_HEIGHT) / OPTION_HEIGHT).toInt()
+            val optionHeight = optionHeight()
+            if (optionHeight <= 0) return true
+            val optionIndex = ((relativeY - controlHeight()) / optionHeight).toInt()
             if (optionIndex in options.indices) select(optionIndex)
         }
         return true
@@ -128,10 +163,20 @@ class SelectBoxNode(
         val left = bounds.x()
         val top = bounds.y()
         val width = bounds.width()
-        graphics.fill(left, top, left + width, top + CONTROL_HEIGHT, CONTROL_COLOR)
-        drawBorder(graphics, left, top, width, CONTROL_HEIGHT)
+        val controlHeight = controlHeight()
+        val controlStyle = controlStyle()
+        val isControlHovered =
+            mouseX >= left && mouseX < left + width &&
+                mouseY >= top && mouseY < top + controlHeight
+        renderStyledBackground(
+            graphics,
+            LayoutRect(left, top, width, controlHeight),
+            controlStyle,
+            isControlHovered
+        )
 
         val currentIndex = currentIndex()
+        val labelStyle = labelStyle()
         drawOption(
             graphics,
             font,
@@ -139,34 +184,41 @@ class SelectBoxNode(
             left + HORIZONTAL_PADDING,
             top,
             width - HORIZONTAL_PADDING * 2 - ARROW_WIDTH,
-            CONTROL_HEIGHT,
-            style().textColorArgb()
+            controlHeight,
+            labelStyle
         )
+        val arrowColor = arrowStyle().backgroundColorArgb()
         val arrowX = left + width - ARROW_WIDTH
-        val arrowY = top + CONTROL_HEIGHT / 2
-        graphics.fill(arrowX + 5, arrowY - 1, arrowX + 8, arrowY + 1, ARROW_COLOR)
-        graphics.fill(arrowX + 6, arrowY, arrowX + 7, arrowY + 2, ARROW_COLOR)
+        val arrowY = top + controlHeight / 2
+        graphics.fill(arrowX + 5, arrowY - 1, arrowX + 8, arrowY + 1, arrowColor)
+        graphics.fill(arrowX + 6, arrowY, arrowX + 7, arrowY + 2, arrowColor)
 
         if (!expanded) return
+        val optionHeight = optionHeight()
+        val optionStyle = optionStyle()
         for (index in options.indices) {
-            val optionTop = top + CONTROL_HEIGHT + index * OPTION_HEIGHT
-            if (optionTop + OPTION_HEIGHT > top + bounds.height()) break
+            val optionTop = top + controlHeight + index * optionHeight
+            if (optionTop + optionHeight > top + bounds.height()) break
             val isHoveredOption =
                 mouseX >= left && mouseX < left + width &&
-                    mouseY >= optionTop && mouseY < optionTop + OPTION_HEIGHT
+                    mouseY >= optionTop && mouseY < optionTop + optionHeight
             val background = when {
-                index == highlightedIndex -> HIGHLIGHT_COLOR
-                isHoveredOption -> HOVER_COLOR
-                else -> OPTION_COLOR
+                index == highlightedIndex || isHoveredOption ->
+                    if (optionStyle.hasHoverBackgroundColor()) {
+                        optionStyle.hoverBackgroundColorArgb()
+                    } else if (index == highlightedIndex) {
+                        HIGHLIGHT_COLOR
+                    } else {
+                        HOVER_COLOR
+                    }
+                else -> optionStyle.backgroundColorArgb()
             }
-            graphics.fill(
-                left,
-                optionTop,
-                left + width,
-                optionTop + OPTION_HEIGHT,
-                background
+            renderStyledBackground(
+                graphics,
+                LayoutRect(left, optionTop, width, optionHeight),
+                withBackground(optionStyle, background),
+                false
             )
-            drawBorder(graphics, left, optionTop, width, OPTION_HEIGHT)
             drawOption(
                 graphics,
                 font,
@@ -174,8 +226,8 @@ class SelectBoxNode(
                 left + HORIZONTAL_PADDING,
                 optionTop,
                 width - HORIZONTAL_PADDING * 2,
-                OPTION_HEIGHT,
-                style().textColorArgb()
+                optionHeight,
+                labelStyle
             )
         }
     }
@@ -188,29 +240,80 @@ class SelectBoxNode(
         y: Int,
         availableWidth: Int,
         height: Int,
-        color: Int
+        style: UiStyle
     ) {
+        val scale = textScale(style)
         graphics.enableScissor(x, y, x + maxOf(0, availableWidth), y + height)
         try {
-            graphics.drawString(
-                font,
-                option.visualOrderText,
-                x,
-                y + (height - font.lineHeight) / 2,
-                color,
-                style().textShadow()
+            graphics.pose().pushPose()
+            graphics.pose().translate(
+                x.toDouble(),
+                (y + (height - font.lineHeight * scale) / 2f).toDouble(),
+                0.0
             )
+            graphics.pose().scale(scale, scale, 1f)
+            try {
+                graphics.drawString(
+                    font,
+                    option.visualOrderText,
+                    0f,
+                    0f,
+                    style.textColorArgb(),
+                    style.textShadow()
+                )
+            } finally {
+                graphics.pose().popPose()
+            }
         } finally {
             graphics.disableScissor()
         }
     }
 
-    private fun drawBorder(graphics: GuiGraphics, x: Int, y: Int, width: Int, height: Int) {
-        graphics.fill(x, y, x + width, y + 1, BORDER_COLOR)
-        graphics.fill(x, y + height - 1, x + width, y + height, BORDER_COLOR)
-        graphics.fill(x, y, x + 1, y + height, BORDER_COLOR)
-        graphics.fill(x + width - 1, y, x + width, y + height, BORDER_COLOR)
+    private fun controlStyle(): UiStyle =
+        partStyle(controlStyleConfigurer, CONTROL_HEIGHT, CONTROL_COLOR)
+
+    private fun optionStyle(): UiStyle =
+        partStyle(optionStyleConfigurer, OPTION_HEIGHT, OPTION_COLOR)
+
+    private fun arrowStyle(): UiStyle {
+        val builder = UiStyle.builder().backgroundColor(colorCode(ARROW_COLOR))
+        arrowStyleConfigurer?.accept(builder)
+        return builder.build()
     }
+
+    private fun labelStyle(): UiStyle = innerStyle(labelStyleConfigurer)
+
+    private fun partStyle(
+        configure: Consumer<UiStyle.Builder>?,
+        defaultHeight: Int,
+        defaultBackground: Int
+    ): UiStyle {
+        val builder = UiStyle.builder()
+            .height(defaultHeight)
+            .backgroundColor(colorCode(defaultBackground))
+            .border(colorCode(BORDER_COLOR), 1)
+        configure?.accept(builder)
+        return builder.build()
+    }
+
+    private fun withBackground(style: UiStyle, color: Int): UiStyle {
+        val builder = UiStyle.builder()
+        style.copyTo(builder)
+        builder.backgroundColor(colorCode(color))
+        return builder.build()
+    }
+
+    private fun colorCode(argb: Int): String =
+        String.format(Locale.ROOT, "#%08X", argb)
+
+    private fun controlHeight(): Int = dimensionOrDefault(controlStyle().height(), CONTROL_HEIGHT)
+
+    private fun optionHeight(): Int = dimensionOrDefault(optionStyle().height(), OPTION_HEIGHT)
+
+    private fun dimensionOrDefault(value: Int, default: Int): Int =
+        if (value >= 0) value else default
+
+    private fun textScale(style: UiStyle): Float = style.fontSize() / 9f
 
     private fun currentIndex(): Int {
         val index = selectedIndex.asInt

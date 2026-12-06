@@ -291,38 +291,44 @@ object UiComponents {
 
     @JvmStatic
     fun slot(style: Consumer<UiStyle.Builder>, slot: Slot): UiSlotNode =
-        styled(slot(slot), style)
+        slot(slot).also { node ->
+            node.configureSlotStyle(Objects.requireNonNull(style, "style"))
+        }
 
     @JvmStatic
-    fun slotGrid(slots: List<Slot>): DivNode =
+    fun slotGrid(slots: List<Slot>): SlotGridNode =
         slotGrid(slots, DEFAULT_SLOT_GRID_COLUMNS)
 
     @JvmStatic
-    fun slotGrid(slots: List<Slot>, columns: Int): DivNode =
+    fun slotGrid(slots: List<Slot>, columns: Int): SlotGridNode =
         slotGrid(defaultStyle, slots, columns)
 
     @JvmStatic
     fun slotGrid(
         style: Consumer<UiStyle.Builder>,
         slots: List<Slot>
-    ): DivNode = slotGrid(style, slots, DEFAULT_SLOT_GRID_COLUMNS)
+    ): SlotGridNode = slotGrid(style, slots, DEFAULT_SLOT_GRID_COLUMNS)
 
     @JvmStatic
     fun slotGrid(
         style: Consumer<UiStyle.Builder>,
         slots: List<Slot>,
         columns: Int
-    ): DivNode = styled(createSlotGrid(slots, columns), style)
+    ): SlotGridNode {
+        val node = createSlotGrid(slots, columns)
+        node.style(Objects.requireNonNull(style, "style"))
+        return node
+    }
 
     @JvmStatic
-    fun playerInventory(slots: List<Slot>): DivNode =
+    fun playerInventory(slots: List<Slot>): PlayerInventoryNode =
         playerInventory(defaultStyle, slots)
 
     @JvmStatic
     fun playerInventory(
         style: Consumer<UiStyle.Builder>,
         slots: List<Slot>
-    ): DivNode {
+    ): PlayerInventoryNode {
         val checkedSlots = Objects.requireNonNull(slots, "slots")
         require(checkedSlots.size == PLAYER_INVENTORY_SLOT_COUNT) {
             "Player inventory requires 36 registered slots ordered as 27 inventory slots then 9 hotbar slots"
@@ -335,16 +341,16 @@ object UiComponents {
             checkedSlots.subList(MAIN_INVENTORY_SLOT_COUNT, PLAYER_INVENTORY_SLOT_COUNT),
             DEFAULT_SLOT_GRID_COLUMNS
         )
-        val inventoryNode = div(
-            { builder ->
+        val node = PlayerInventoryNode(inventoryGrid, hotbarGrid)
+        node.style(
+            Consumer { builder ->
                 builder.display(Display.FLEX)
                     .flexDirection(FlexDirection.COLUMN)
                     .gap(4)
-            },
-            inventoryGrid,
-            hotbarGrid
+                Objects.requireNonNull(style, "style").accept(builder)
+            }
         )
-        return styled(inventoryNode, style)
+        return node
     }
 
     @JvmStatic
@@ -366,27 +372,6 @@ object UiComponents {
         configure: Consumer<UiStyle.Builder>
     ): N = node.style(Objects.requireNonNull(configure, "style"))
 
-    private fun createSlotGrid(slots: List<Slot>, columns: Int): DivNode {
-        val checkedSlots = Objects.requireNonNull(slots, "slots")
-        require(columns > 0) { "Slot grid columns must be positive" }
-        val rows = checkedSlots.chunked(columns).map { rowSlots ->
-            val slotNodes = rowSlots.map { menuSlot ->
-                slot({ style -> style.flexShrink(0f) }, menuSlot)
-            }
-            div(
-                { style ->
-                    style.display(Display.FLEX)
-                        .flexDirection(FlexDirection.ROW)
-                },
-                *slotNodes.toTypedArray()
-            )
-        }
-        return div(
-            { style ->
-                style.display(Display.FLEX)
-                    .flexDirection(FlexDirection.COLUMN)
-            },
-            *rows.toTypedArray()
-        )
-    }
+    private fun createSlotGrid(slots: List<Slot>, columns: Int): SlotGridNode =
+        SlotGridNode(slots, columns)
 }

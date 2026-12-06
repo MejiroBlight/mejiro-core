@@ -6,7 +6,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-class DivNode : UiNode<DivNode>() {
+open class DivNode : UiNode<DivNode>() {
     private var scrollOffsetX = 0
     private var scrollOffsetY = 0
     private var draggingScrollbar: ScrollAxis? = null
