@@ -145,15 +145,31 @@ abstract class UiNode<N : UiNode<N>> {
     }
 
     fun layoutAllocated(x: Int, y: Int, outerWidth: Int, outerHeight: Int) {
-        val left = minOf(styleValue.marginLeft(), outerWidth)
-        val top = minOf(styleValue.marginTop(), outerHeight)
-        val right = minOf(styleValue.marginRight(), maxOf(0, outerWidth - left))
-        val bottom = minOf(styleValue.marginBottom(), maxOf(0, outerHeight - top))
+        val horizontalExtras = styleValue.paddingLeft().toLong() +
+            styleValue.paddingRight() + styleValue.marginLeft() + styleValue.marginRight()
+        val verticalExtras = styleValue.paddingTop().toLong() +
+            styleValue.paddingBottom() + styleValue.marginTop() + styleValue.marginBottom()
+        val constrainedWidth = constrainOuterSize(
+            outerWidth,
+            styleValue.minWidth(),
+            styleValue.maxWidth(),
+            horizontalExtras
+        )
+        val constrainedHeight = constrainOuterSize(
+            outerHeight,
+            styleValue.minHeight(),
+            styleValue.maxHeight(),
+            verticalExtras
+        )
+        val left = minOf(styleValue.marginLeft(), constrainedWidth)
+        val top = minOf(styleValue.marginTop(), constrainedHeight)
+        val right = minOf(styleValue.marginRight(), maxOf(0, constrainedWidth - left))
+        val bottom = minOf(styleValue.marginBottom(), maxOf(0, constrainedHeight - top))
         boundsValue = LayoutRect(
             x + left,
             y + top,
-            maxOf(0, outerWidth - left - right),
-            maxOf(0, outerHeight - top - bottom)
+            maxOf(0, constrainedWidth - left - right),
+            maxOf(0, constrainedHeight - top - bottom)
         )
         val content = boundsValue.inset(
             styleValue.paddingTop(),
@@ -166,13 +182,15 @@ abstract class UiNode<N : UiNode<N>> {
 
     fun preferredWidth(): Int {
         val contentWidth = if (styleValue.width() < 0) measuredContentWidth() else styleValue.width()
-        return contentWidth + styleValue.paddingLeft() + styleValue.paddingRight() +
+        return constrainContentSize(contentWidth, styleValue.minWidth(), styleValue.maxWidth()) +
+            styleValue.paddingLeft() + styleValue.paddingRight() +
             styleValue.marginLeft() + styleValue.marginRight()
     }
 
     fun preferredHeight(): Int {
         val contentHeight = if (styleValue.height() < 0) measuredContentHeight() else styleValue.height()
-        return contentHeight + styleValue.paddingTop() + styleValue.paddingBottom() +
+        return constrainContentSize(contentHeight, styleValue.minHeight(), styleValue.maxHeight()) +
+            styleValue.paddingTop() + styleValue.paddingBottom() +
             styleValue.marginTop() + styleValue.marginBottom()
     }
 
@@ -479,6 +497,28 @@ abstract class UiNode<N : UiNode<N>> {
     private fun applyChildrenStyle(child: UiNode<*>) {
         child.inheritedStyleConfigurer = styleValue.childrenStyleConfigurer
         child.refreshStyleTree()
+    }
+
+    private fun constrainContentSize(size: Int, minimum: Int, maximum: Int): Int =
+        maxOf(minimum, if (maximum < 0) size else minOf(size, maximum))
+
+    private fun constrainOuterSize(
+        size: Int,
+        minimumContentSize: Int,
+        maximumContentSize: Int,
+        extras: Long
+    ): Int {
+        val minimum = (minimumContentSize.toLong() + extras)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
+        val maximum = if (maximumContentSize < 0) {
+            Int.MAX_VALUE
+        } else {
+            (maximumContentSize.toLong() + extras)
+                .coerceAtMost(Int.MAX_VALUE.toLong())
+                .toInt()
+        }
+        return maxOf(minimum, minOf(maxOf(0, size), maximum))
     }
 
     private fun attachHost(host: UiHost) {

@@ -57,6 +57,10 @@ class UiStyle private constructor(builder: Builder) {
     private val overflowY = builder.overflowYValue
     private val width = builder.widthValue
     private val height = builder.heightValue
+    private val minWidth = builder.minWidthValue
+    private val maxWidth = builder.maxWidthValue
+    private val minHeight = builder.minHeightValue
+    private val maxHeight = builder.maxHeightValue
     private val flexBasis = builder.flexBasisValue
     private val marginTop = builder.marginTopValue
     private val marginRight = builder.marginRightValue
@@ -99,6 +103,10 @@ class UiStyle private constructor(builder: Builder) {
         builder.overflowYValue = overflowY
         builder.widthValue = width
         builder.heightValue = height
+        builder.minWidthValue = minWidth
+        builder.maxWidthValue = maxWidth
+        builder.minHeightValue = minHeight
+        builder.maxHeightValue = maxHeight
         builder.flexBasisValue = flexBasis
         builder.marginTopValue = marginTop
         builder.marginRightValue = marginRight
@@ -134,6 +142,10 @@ class UiStyle private constructor(builder: Builder) {
     fun overflowY(): Overflow = overflowY
     fun width(): Int = width
     fun height(): Int = height
+    fun minWidth(): Int = minWidth
+    fun maxWidth(): Int = maxWidth
+    fun minHeight(): Int = minHeight
+    fun maxHeight(): Int = maxHeight
     fun flexBasis(): Int = flexBasis
     fun marginTop(): Int = marginTop
     fun marginRight(): Int = marginRight
@@ -174,6 +186,10 @@ class UiStyle private constructor(builder: Builder) {
         internal var overflowYValue = Overflow.VISIBLE
         internal var widthValue = -1
         internal var heightValue = -1
+        internal var minWidthValue = 0
+        internal var maxWidthValue = -1
+        internal var minHeightValue = 0
+        internal var maxHeightValue = -1
         internal var flexBasisValue = -1
         internal var marginTopValue = 0
         internal var marginRightValue = 0
@@ -257,6 +273,26 @@ class UiStyle private constructor(builder: Builder) {
 
         fun height(height: Int): Builder {
             heightValue = dimension(height, "height")
+            return this
+        }
+
+        fun minWidth(width: Int): Builder {
+            minWidthValue = nonNegative(width, "minimum width")
+            return this
+        }
+
+        fun maxWidth(width: Int): Builder {
+            maxWidthValue = dimension(width, "maximum width")
+            return this
+        }
+
+        fun minHeight(height: Int): Builder {
+            minHeightValue = nonNegative(height, "minimum height")
+            return this
+        }
+
+        fun maxHeight(height: Int): Builder {
+            maxHeightValue = dimension(height, "maximum height")
             return this
         }
 

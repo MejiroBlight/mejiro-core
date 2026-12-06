@@ -104,22 +104,31 @@ class DivNode : UiNode<DivNode>() {
             nodeStyle.paddingTop() + nodeStyle.paddingBottom() +
                 nodeStyle.marginTop() + nodeStyle.marginBottom()
         }
+        val minMainContent = if (horizontal) nodeStyle.minWidth() else nodeStyle.minHeight()
+        val maxMainContent = if (horizontal) nodeStyle.maxWidth() else nodeStyle.maxHeight()
         val crossSize = if (horizontal) node.preferredHeight() else node.preferredWidth()
         val preferredMain = if (horizontal) node.preferredWidth() else node.preferredHeight()
-        val basis = if (nodeStyle.flexBasis() >= 0) {
-            nodeStyle.flexBasis() + mainExtras
-        } else {
-            preferredMain
-        }
-        val contentBasis = if (nodeStyle.flexBasis() >= 0) {
+        val requestedContentBasis = if (nodeStyle.flexBasis() >= 0) {
             nodeStyle.flexBasis()
         } else {
             maxOf(0, preferredMain - mainExtras)
         }
+        val contentBasis = maxOf(
+            minMainContent,
+            if (maxMainContent < 0) requestedContentBasis
+            else minOf(requestedContentBasis, maxMainContent)
+        )
+        val minMainSize = minMainContent + mainExtras
+        val maxMainSize = if (maxMainContent < 0) {
+            Int.MAX_VALUE
+        } else {
+            maxOf(minMainContent, maxMainContent) + mainExtras
+        }
         return FlexItem(
             node = node,
-            baseMainSize = maxOf(mainExtras, basis),
-            minMainSize = mainExtras,
+            baseMainSize = contentBasis + mainExtras,
+            minMainSize = minMainSize,
+            maxMainSize = maxMainSize,
             contentBasis = contentBasis,
             crossSize = crossSize,
             grow = nodeStyle.flexGrow(),
@@ -167,10 +176,34 @@ class DivNode : UiNode<DivNode>() {
         val freeSpace = availableMain - baseTotal
 
         if (freeSpace > 0.0) {
-            val totalGrow = items.sumOf { it.grow.toDouble() }
-            if (totalGrow > 0.0) {
-                items.forEachIndexed { index, item ->
-                    sizes[index] += freeSpace * item.grow / totalGrow
+            var remainingSpace = freeSpace
+            val unfrozen = items.indices.filterTo(LinkedHashSet()) {
+                items[it].grow > 0f && sizes[it] < items[it].maxMainSize
+            }
+            while (remainingSpace > 0.0001 && unfrozen.isNotEmpty()) {
+                val totalGrow = unfrozen.sumOf { items[it].grow.toDouble() }
+                if (totalGrow <= 0.0) break
+
+                val frozen = ArrayList<Int>()
+                var frozenAmount = 0.0
+                unfrozen.forEach { index ->
+                    val item = items[index]
+                    val share = remainingSpace * item.grow / totalGrow
+                    val capacity = item.maxMainSize - sizes[index]
+                    if (share >= capacity) {
+                        sizes[index] = item.maxMainSize.toDouble()
+                        frozen.add(index)
+                        frozenAmount += capacity
+                    }
+                }
+                if (frozen.isNotEmpty()) {
+                    frozen.forEach(unfrozen::remove)
+                    remainingSpace -= frozenAmount
+                } else {
+                    unfrozen.forEach { index ->
+                        sizes[index] += remainingSpace * items[index].grow / totalGrow
+                    }
+                    remainingSpace = 0.0
                 }
             }
         } else if (freeSpace < 0.0) {
@@ -381,6 +414,7 @@ class DivNode : UiNode<DivNode>() {
         val node: UiNode<*>,
         val baseMainSize: Int,
         val minMainSize: Int,
+        val maxMainSize: Int,
         val contentBasis: Int,
         val crossSize: Int,
         val grow: Float,
