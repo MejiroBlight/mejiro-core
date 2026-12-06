@@ -16,6 +16,8 @@ class SliderNode(
 ) : UiNode<SliderNode>() {
     private var dragging = false
     private var dragOffset = 0.0
+    private var defaultTrackStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var defaultThumbStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var trackStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var thumbStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
@@ -43,6 +45,16 @@ class SliderNode(
 
     fun thumbStyle(style: Consumer<UiStyle.Builder>): SliderNode {
         thumbStyleConfigurer = Objects.requireNonNull(style, "thumbStyle")
+        invalidateLayout()
+        return this
+    }
+
+    internal fun defaultPartStyles(
+        trackStyle: Consumer<UiStyle.Builder>,
+        thumbStyle: Consumer<UiStyle.Builder>
+    ): SliderNode {
+        defaultTrackStyleConfigurer = Objects.requireNonNull(trackStyle, "trackStyle")
+        defaultThumbStyleConfigurer = Objects.requireNonNull(thumbStyle, "thumbStyle")
         invalidateLayout()
         return this
     }
@@ -159,7 +171,8 @@ class SliderNode(
         trackStyleConfigurer,
         DEFAULT_TRACK_HEIGHT,
         "#FF555555",
-        TRACK_RADIUS
+        TRACK_RADIUS,
+        defaults = defaultTrackStyleConfigurer
     )
 
     private fun thumbStyle(): UiStyle = configuredPartStyle(
@@ -167,7 +180,8 @@ class SliderNode(
         DEFAULT_THUMB_HEIGHT,
         "#FFE0E0E0",
         THUMB_RADIUS,
-        "#FFFFFFFF"
+        "#FFFFFFFF",
+        defaultThumbStyleConfigurer
     )
 
     private fun configuredPartStyle(
@@ -175,7 +189,8 @@ class SliderNode(
         defaultHeight: Int,
         backgroundColor: String,
         roundedRadius: Int,
-        hoverBackgroundColor: String? = null
+        hoverBackgroundColor: String? = null,
+        defaults: Consumer<UiStyle.Builder>? = null
     ): UiStyle {
         val builder = UiStyle.builder()
             .height(defaultHeight)
@@ -184,6 +199,7 @@ class SliderNode(
         if (hoverBackgroundColor != null) {
             builder.hoverBackgroundColor(hoverBackgroundColor)
         }
+        defaults?.accept(builder)
         configure?.accept(builder)
         return builder.build()
     }

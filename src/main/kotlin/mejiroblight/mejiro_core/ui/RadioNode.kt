@@ -15,6 +15,8 @@ class RadioNode(
     private val selected: BooleanSupplier,
     private val onSelect: Runnable
 ) : UiNode<RadioNode>() {
+    private var defaultLabelStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var defaultMarkerStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var labelStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var markerStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
@@ -36,6 +38,16 @@ class RadioNode(
 
     fun markerStyle(style: Consumer<UiStyle.Builder>): RadioNode {
         markerStyleConfigurer = Objects.requireNonNull(style, "markerStyle")
+        invalidateLayout()
+        return this
+    }
+
+    internal fun defaultPartStyles(
+        labelStyle: Consumer<UiStyle.Builder>,
+        markerStyle: Consumer<UiStyle.Builder>
+    ): RadioNode {
+        defaultLabelStyleConfigurer = Objects.requireNonNull(labelStyle, "labelStyle")
+        defaultMarkerStyleConfigurer = Objects.requireNonNull(markerStyle, "markerStyle")
         invalidateLayout()
         return this
     }
@@ -151,7 +163,8 @@ class RadioNode(
     private fun isSelected(): Boolean =
         selected.asBoolean
 
-    private fun labelStyle(): UiStyle = innerStyle(labelStyleConfigurer)
+    private fun labelStyle(): UiStyle =
+        innerStyle(defaultLabelStyleConfigurer, labelStyleConfigurer)
 
     private fun markerStyle(): UiStyle {
         val builder = UiStyle.builder()
@@ -159,6 +172,7 @@ class RadioNode(
             .height(DEFAULT_MARKER_SIZE)
             .border("#FFE0E0E0", 1)
             .backgroundColor("#FF66AAFF")
+        defaultMarkerStyleConfigurer?.accept(builder)
         markerStyleConfigurer?.accept(builder)
         return builder.build()
     }

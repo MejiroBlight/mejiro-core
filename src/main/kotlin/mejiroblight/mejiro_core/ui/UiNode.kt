@@ -347,8 +347,16 @@ abstract class UiNode<N : UiNode<N>> {
     }
 
     protected fun innerStyle(configure: Consumer<UiStyle.Builder>?): UiStyle {
+        return innerStyle(null, configure)
+    }
+
+    protected fun innerStyle(
+        defaults: Consumer<UiStyle.Builder>?,
+        configure: Consumer<UiStyle.Builder>?
+    ): UiStyle {
         val builder = UiStyle.builder()
         styleValue.copyTo(builder)
+        defaults?.accept(builder)
         configure?.accept(builder)
         return builder.build()
     }

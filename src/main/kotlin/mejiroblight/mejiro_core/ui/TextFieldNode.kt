@@ -20,6 +20,8 @@ class TextFieldNode(
     private var selectionAnchor = 0
     private var scrollOffset = 0
     private var preparedForFocus = false
+    private var defaultTextStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var defaultPlaceholderStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var textStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var placeholderStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
@@ -45,6 +47,16 @@ class TextFieldNode(
 
     fun placeholderStyle(style: Consumer<UiStyle.Builder>): TextFieldNode {
         placeholderStyleConfigurer = Objects.requireNonNull(style, "placeholderStyle")
+        invalidateLayout()
+        return this
+    }
+
+    internal fun defaultPartStyles(
+        textStyle: Consumer<UiStyle.Builder>,
+        placeholderStyle: Consumer<UiStyle.Builder>
+    ): TextFieldNode {
+        defaultTextStyleConfigurer = Objects.requireNonNull(textStyle, "textStyle")
+        defaultPlaceholderStyleConfigurer = Objects.requireNonNull(placeholderStyle, "placeholderStyle")
         invalidateLayout()
         return this
     }
@@ -341,9 +353,11 @@ class TextFieldNode(
         replaceSelection(clipboard)
     }
 
-    private fun textStyle(): UiStyle = innerStyle(textStyleConfigurer)
+    private fun textStyle(): UiStyle =
+        innerStyle(defaultTextStyleConfigurer, textStyleConfigurer)
 
-    private fun placeholderStyle(): UiStyle = innerStyle(placeholderStyleConfigurer)
+    private fun placeholderStyle(): UiStyle =
+        innerStyle(defaultPlaceholderStyleConfigurer, placeholderStyleConfigurer)
 
     private fun textScale(style: UiStyle): Float = style.fontSize() / 9f
 

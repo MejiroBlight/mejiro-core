@@ -41,6 +41,28 @@ Java 製の UI ノード／レイアウト API です。`UiComponents` でノー
 `UiContainerScreen<M>` を継承し、`createUi()` からルートノードを返すだけで
 初期化・レイアウト・描画・入力が接続されます。
 
+`UiComponents` はインスタンス API です。Mod 内で共有するインスタンスを1つ用意し、
+必要ならサブクラスでコンポーネントの既定スタイルを指定してください。
+生成時に渡すスタイル Consumer は既定スタイルの後に適用されるため、
+指定した項目だけを上書きし、指定していない項目は既定値を引き継ぎます。
+
+```java
+public final class ExampleUiComponents extends UiComponents {
+    @Override
+    protected void configureButtonDefaults(UiStyle.Builder style) {
+        style.backgroundColor("#FF574A39")
+                .hoverBackgroundColor("#FF766042")
+                .textColor("#FFE7D8BF");
+    }
+}
+
+public final class ExampleUi {
+    public static final UiComponents ui = new ExampleUiComponents();
+}
+```
+
+以降の Java 例は `ExampleUi.ui`、Kotlin 例は `val ui = UiComponents()` を使う想定です。
+
 コンテナは汎用の `div` ノードのみを使います。配置形式は `display`、
 flex の向きは `flexDirection`、スクロール／クリッピングは `overflow` スタイルで指定し、
 `gap` で間隔を設定します。Flexbox は `flexGrow`／`flexShrink`／`flexBasis`、
@@ -62,15 +84,15 @@ SelectBox は `controlStyle`／`labelStyle`／`optionStyle`／`arrowStyle` を�
 ProgressBar は `trackStyle` と `fillStyle`、slot grid は `slotStyle` で設定できます。
 
 ```java
-UiComponents.button("Apply", event -> {})
+ui.button("Apply", event -> {})
         .labelStyle(style -> style.fontSize(12).textColor("#FFFFDD88"));
-UiComponents.textField(() -> name, value -> name = value, Component.literal("Name"))
+ui.textField(() -> name, value -> name = value, Component.literal("Name"))
         .textStyle(style -> style.textColor("#FFFFFFFF"))
         .placeholderStyle(style -> style.textColor("#FF888888"));
-UiComponents.slider(0, 1, () -> volume, value -> volume = value)
+ui.slider(0, 1, () -> volume, value -> volume = value)
         .trackStyle(style -> style.height(6).backgroundColor("#FF333333"))
         .thumbStyle(style -> style.width(12).rounded(6).backgroundColor("#FF66AAFF"));
-UiComponents.slotGrid(menuSlots, 9)
+ui.slotGrid(menuSlots, 9)
         .slotStyle(style -> style.flexShrink(0f));
 ```
 
@@ -79,6 +101,7 @@ UiComponents.slotGrid(menuSlots, 9)
 
 ```java
 public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
+    private static final UiComponents ui = ExampleUi.ui;
     private int progress;
     private String name = "";
     private double volume = 0.5;
@@ -91,42 +114,42 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
 
     @Override
     protected UiNode<?> createUi() {
-        return UiComponents.div(
+        return ui.div(
                 style -> style.display(Display.FLEX)
                         .flexDirection(FlexDirection.COLUMN)
                         .padding(8)
                         .gap(4),
-                UiComponents.state(
+                ui.state(
                         menu::progress,
                         style -> style.display(Display.FLEX)
                                 .flexDirection(FlexDirection.COLUMN)
                                 .gap(4),
-                        UiComponents.text(
+                        ui.text(
                                 style -> style.height(14),
                                 () -> "Progress: " + menu.progress())),
-                UiComponents.div(
+                ui.div(
                         style -> style.display(Display.FLEX)
                                 .flexDirection(FlexDirection.ROW)
                                 .gap(4)
                                 .children(childStyle -> childStyle.textColor("#FFE7D8BF")),
-                        UiComponents.button("Play", event -> play()),
-                        UiComponents.button("Stop", event -> stop())),
+                        ui.button("Play", event -> play()),
+                        ui.button("Stop", event -> stop())),
                 controls()
         );
     }
 
     private UiNode<?> controls() {
-        return UiComponents.div(
-                UiComponents.textField(
+        return ui.div(
+                ui.textField(
                         () -> name,
                         value -> name = value,
                         Component.literal("Name")),
-                UiComponents.slider(0, 1, () -> volume, value -> volume = value),
-                UiComponents.radio(
+                ui.slider(0, 1, () -> volume, value -> volume = value),
+                ui.radio(
                         "Enabled",
                         () -> enabled,
                         () -> enabled = true),
-                UiComponents.selectBox(
+                ui.selectBox(
                         List.of(Component.literal("Easy"), Component.literal("Hard")),
                         () -> selectedMode,
                         index -> selectedMode = index));
@@ -136,7 +159,7 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
 
 ### Polling state と再構築
 
-`UiComponents.state(polling, style, children...)` はリアクティブUIの基盤です。
+`ui.state(polling, style, children...)` はリアクティブUIの基盤です。
 `polling` には `Supplier<?>` を1つ、または `Supplier<?>[]` を渡します。
 第二引数以降は `div` と同じ形式で、任意のスタイル Consumer と直接の子ノードを渡します。
 `UiHost` は描画・入力の前に、現在ツリー上にある `StateNode` の polling 値を確認します。
@@ -147,18 +170,18 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
 子のテキストやラベルなど変化する値は、引き続きそれぞれの Supplier から読み取ってください。
 
 ```java
-UiNode<?> counter = UiComponents.state(
+UiNode<?> counter = ui.state(
         () -> count,
         style -> style.display(Display.FLEX)
                 .flexDirection(FlexDirection.COLUMN)
                 .gap(4),
-        UiComponents.text(() -> "Count: " + count),
-        UiComponents.button("+1", event -> count++));
+        ui.text(() -> "Count: " + count),
+        ui.button("+1", event -> count++));
 
-UiNode<?> combined = UiComponents.state(
+UiNode<?> combined = ui.state(
         new Supplier<?>[] {menu::progress, menu::isCrafting},
         style -> style.display(Display.FLEX),
-        UiComponents.text(
+        ui.text(
                 () -> menu.isCrafting() ? "Working: " + menu.progress() : "Idle"));
 ```
 
@@ -179,25 +202,25 @@ UIに影響するフィールドの変更はクライアントのUIスレッド�
 factory に要素と 0 始まりの index を渡します。リストが変わると項目ノードを再生成します。
 
 ```java
-UiNode<?> content = UiComponents.div(
+UiNode<?> content = ui.div(
         style -> style.display(Display.FLEX)
                 .flexDirection(FlexDirection.COLUMN)
                 .gap(4),
-        UiComponents.condition(
+        ui.condition(
                 () -> showDetails,
                         style -> style.display(Display.FLEX)
                                 .flexDirection(FlexDirection.COLUMN),
-                        UiComponents.text("Details"))
-                        .conditionElse(UiComponents.text("Hidden")),
-        UiComponents.each(
+                        ui.text("Details"))
+                        .conditionElse(ui.text("Hidden")),
+        ui.each(
                 () -> entries,
                 style -> style.display(Display.FLEX)
                         .flexDirection(FlexDirection.COLUMN)
                         .overflowY(Overflow.SCROLLABLE),
-                (entry, index) -> UiComponents.text(index + ": " + entry)));
+                (entry, index) -> ui.text(index + ": " + entry)));
 ```
 
-`UiComponents.div(style, children...)` が唯一のレイアウトコンテナです。
+`ui.div(style, children...)` が唯一のレイアウトコンテナです。
 既定は縦方向の `BLOCK` 配置です。横並びや flex 配分には
 `display(Display.FLEX).flexDirection(FlexDirection.ROW)` を、縦方向の flex 配置には
 `display(Display.FLEX).flexDirection(FlexDirection.COLUMN)` を指定します。
@@ -252,16 +275,16 @@ ItemStack のツールチップを表示し、同じ `.tooltip(...)` 設定で�
 
 `UiSlotMenu` のサブクラスで `addUiSlot(id, container, index)` を呼び出すと、
 Menu のスロット登録と画面から参照する名前を一か所に定義できます。
-`UiComponents.slot(menu.uiSlot(id))` を UI ツリーに配置すると、
+`ui.slot(menu.uiSlot(id))` を UI ツリーに配置すると、
 `UiContainerScreen` がレイアウト後にノードの位置を Menu のスロットへ反映します。
 従って Screen 側で座標を重複して指定する必要はありません。アイテムの保持や
 クリック／ドラッグ処理はバニラの Menu と Screen が引き続き担当します。
-複数スロットには `UiComponents.slotGrid(slots, columns)` を使えます。
-`UiComponents.playerInventory(slots)` は Menu に登録済みのプレイヤースロット36個を
+複数スロットには `ui.slotGrid(slots, columns)` を使えます。
+`ui.playerInventory(slots)` は Menu に登録済みのプレイヤースロット36個を
 受け取り、main inventory の27個に続いて hotbar の9個を4pxの間隔で配置します。
 どちらも渡す `Slot` は Menu に登録済みのものを、表示順に指定してください。
 slot は既定で `padding(1)`、背景色 `#FF51473D`、枠線 `#FF1B1815`（幅1px）です。
-`UiComponents.slot(slot, child)` または `.add(child)` でアイコンなどの子ノードを追加できます。
+`ui.slot(slot, child)` または `.add(child)` でアイコンなどの子ノードを追加できます。
 子ノードは slot の padding 内に中央配置されます。
 スロットにアイテムがある場合は、hover 時にその ItemStack の tooltip を表示します。
 `.slotStyle(style -> ...)` でグリッド内の全スロットに共通スタイルを適用できます。
@@ -278,26 +301,27 @@ public final class ExampleMenu extends UiSlotMenu {
 
 @Override
 protected UiNode<?> createUi() {
-    return UiComponents.div(
+    return ui.div(
             style -> style.display(Display.FLEX)
                     .flexDirection(FlexDirection.ROW)
                     .gap(4),
-            UiComponents.slot(menu.uiSlot(ExampleMenu.INPUT_SLOT)));
+            ui.slot(menu.uiSlot(ExampleMenu.INPUT_SLOT)));
 }
 ```
 
 In-game のコンテナサンプルは `/mejiro_core ui_slots`、state やリストなどの UI テスト画面は
 `/mejiro_ui_test` で開けます。テスト画面を開くキー割り当てはありません。
 サンプル Menu は `ContainerData` を `addDataSlots` に登録し、サーバー側で進行度を更新します。
-クライアント UI は `menu.progress()` を `UiComponents.progressBar` とテキストの Supplier から読み、
+クライアント UI は `menu.progress()` を `ui.progressBar` とテキストの Supplier から読み、
 Menu の標準同期を通じて値を表示します。実際の機械では Menu のデータを Block Entity から
 読み取るようにし、クライアント側では同期された Menu の値だけを参照してください。
 
 ```kotlin
-UiComponents.progressBar(menu::progress, menu::processDuration)
-UiComponents.text { "Progress: ${menu.progress()} / ${menu.processDuration()}" }
-UiComponents.text(Component.translatable("gui.example.formatted_label"))
-UiComponents.textComponent { Component.translatable("gui.example.dynamic_formatted_label") }
-UiComponents.slotGrid(menuSlots, 3)
-UiComponents.playerInventory(playerInventorySlots)
+val ui = UiComponents()
+ui.progressBar(menu::progress, menu::processDuration)
+ui.text { "Progress: ${menu.progress()} / ${menu.processDuration()}" }
+ui.text(Component.translatable("gui.example.formatted_label"))
+ui.textComponent { Component.translatable("gui.example.dynamic_formatted_label") }
+ui.slotGrid(menuSlots, 3)
+ui.playerInventory(playerInventorySlots)
 ```

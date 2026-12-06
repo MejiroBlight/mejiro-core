@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
 class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
+    private val ui = UiComponents()
     private var count = 0
     private var showDetails = true
     private var entries: List<TestEntry> = listOf(TestEntry(1, "Alpha"), TestEntry(2, "Beta"))
@@ -37,7 +38,7 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
     }
 
     private fun createUi(panelWidth: Int, panelHeight: Int): UiNode<*> {
-        val entryList: DivNode = UiComponents.div(
+        val entryList: DivNode = ui.div(
             { style ->
                 style.display(Display.FLEX)
                     .flexDirection(FlexDirection.COLUMN)
@@ -49,7 +50,7 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
                     .rounded(4)
                     .backgroundColor("#FF29251F")
             },
-            UiComponents.each(
+            ui.each(
                 Supplier { entries },
                 { style ->
                     style.display(Display.FLEX)
@@ -60,7 +61,7 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
             )
         )
 
-        return UiComponents.div(
+        return ui.div(
             { style ->
                 style.display(Display.FLEX)
                     .flexDirection(FlexDirection.COLUMN)
@@ -73,11 +74,11 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
                     .border("#FF766042", 1)
                     .overflowY(Overflow.SCROLLABLE)
             },
-            UiComponents.text(
+            ui.text(
                 { style -> style.height(16).textColor("#FFFFD780") },
                 "Mejiro Core state UI"
             ),
-            UiComponents.state(
+            ui.state(
                 Supplier { count },
                 { style ->
                     style.display(Display.FLEX)
@@ -85,14 +86,14 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
                         .gap(4)
                         .backgroundColor(if (count % 2 == 0) "#FF29251F" else "#FF42352D")
                 },
-                UiComponents.text(
+                ui.text(
                     { style ->
                         style.height(14)
                             .textColor(if (count % 2 == 0) "#FFFFFFFF" else "#FFFFD780")
                     },
                     { "Signal value: $count" }
                 ),
-                UiComponents.div(
+                ui.div(
                     { style ->
                         style.display(Display.FLEX)
                             .flexDirection(FlexDirection.ROW)
@@ -103,45 +104,45 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
                     button("+1") { count++ }
                 )
             ),
-            UiComponents.state(
+            ui.state(
                 Supplier { externalField },
                 { style ->
                     style.display(Display.FLEX)
                         .flexDirection(FlexDirection.COLUMN)
                 },
-                UiComponents.div(
+                ui.div(
                     { style ->
                         style.display(Display.FLEX)
                             .flexDirection(FlexDirection.ROW)
                             .height(20)
                             .gap(4)
                     },
-                    UiComponents.text(
+                    ui.text(
                         { style -> style.flexGrow(1f) },
                         { "Polled Java field: $externalField" }
                     ),
                     button("Change") { externalField++ }
                 )
             ),
-            UiComponents.state(
+            ui.state(
                 Supplier { showDetails },
                 button({ if (showDetails) "Hide details" else "Show details" }) {
                     showDetails = !showDetails
                 }
             ),
-            UiComponents.condition(
+            ui.condition(
                 { showDetails },
-                UiComponents.text(
+                ui.text(
                     { style -> style.height(14).textColor("#FF9CDCFE") },
                     { "Conditional node is mounted (count $count)" }
                 )
             ).conditionElse(
-                UiComponents.text(
+                ui.text(
                     { style -> style.height(14).textColor("#FF9CDCFE") },
                     "Conditional node is hidden"
                 )
             ),
-            UiComponents.text(
+            ui.text(
                 { style -> style.height(14) },
                 "Indexed list (rename or remove entries)"
             ),
@@ -153,14 +154,14 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
 
     private fun createEntryRow(entry: TestEntry, index: Int): DivNode {
         val entryId = entry.id
-        return UiComponents.div(
+        return ui.div(
             { style ->
                 style.display(Display.FLEX)
                     .flexDirection(FlexDirection.ROW)
                     .height(20)
                     .gap(4)
             },
-            UiComponents.text({ style -> style.flexGrow(1f) }, "$index: ${entry.name}"),
+            ui.text({ style -> style.flexGrow(1f) }, "$index: ${entry.name}"),
             button("Rename") { updateEntry(entryId) { it.renamed() } },
             button("Remove") { removeEntry(entryId) }
         )
@@ -170,7 +171,7 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
         button({ label }, action)
 
     private fun button(label: Supplier<String>, action: () -> Unit): ButtonNode =
-        UiComponents.button(
+        ui.button(
             { style ->
                 style.flexShrink(1f)
                     .padding(3)

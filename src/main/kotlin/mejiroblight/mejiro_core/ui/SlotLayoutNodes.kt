@@ -6,7 +6,8 @@ import net.minecraft.world.inventory.Slot
 
 class SlotGridNode internal constructor(
     slots: List<Slot>,
-    columns: Int
+    columns: Int,
+    components: UiComponents
 ) : DivNode() {
     private val slotNodes: List<UiSlotNode>
     private var slotStyleConfigurer: Consumer<UiStyle.Builder>? = null
@@ -15,10 +16,10 @@ class SlotGridNode internal constructor(
         Objects.requireNonNull(slots, "slots")
         require(columns > 0) { "Slot grid columns must be positive" }
         slotNodes = slots.map { slot ->
-            UiComponents.slot(Objects.requireNonNull(slot, "slots contains null"))
+            components.slot(Objects.requireNonNull(slot, "slots contains null"))
         }
         val rows = slotNodes.chunked(columns).map { rowSlots ->
-            UiComponents.div(
+            components.div(
                 { builder ->
                     builder.display(Display.FLEX)
                         .flexDirection(FlexDirection.ROW)

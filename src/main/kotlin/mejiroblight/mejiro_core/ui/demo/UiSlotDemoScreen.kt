@@ -14,13 +14,15 @@ class UiSlotDemoScreen(
     inventory: Inventory,
     title: Component
 ) : UiContainerScreen<UiSlotDemoMenu>(menu, inventory, title) {
+    private val ui = UiComponents()
+
     init {
         imageWidth = 176
         imageHeight = 122
     }
 
     override fun createUi(): UiNode<*> =
-        UiComponents.div(
+        ui.div(
             { style ->
                 style.display(Display.FLEX)
                     .flexDirection(FlexDirection.COLUMN)
@@ -31,12 +33,12 @@ class UiSlotDemoScreen(
                     .backgroundColor("#FF25211C")
                     .border("#FF766042", 1)
             },
-            UiComponents.label(Component.literal("UI Slot Demo")),
-            UiComponents.text(
+            ui.label(Component.literal("UI Slot Demo")),
+            ui.text(
                 { style -> style.textColor("#FFE7D8BF") },
                 "Server-synced processing progress"
             ),
-            UiComponents.progressBar(
+            ui.progressBar(
                 { style ->
                 style.width(150)
                     .height(10)
@@ -46,11 +48,11 @@ class UiSlotDemoScreen(
                 menu::progress,
                 menu::processDuration
             ),
-            UiComponents.text(
+            ui.text(
                 { style -> style.textColor("#FFE7D8BF") },
                 { "Progress: ${menu.progress()} / ${menu.processDuration()}" }
             ),
-            UiComponents.slotGrid(
+            ui.slotGrid(
                 listOf(
                     menu.uiSlot(UiSlotDemoMenu.SAMPLE_IRON_SLOT),
                     menu.uiSlot(UiSlotDemoMenu.SAMPLE_GOLD_SLOT),

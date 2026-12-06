@@ -13,6 +13,7 @@ class ButtonNode private constructor(
     private val label: Supplier<String>?,
     private val componentLabel: Supplier<Component>?
 ) : UiNode<ButtonNode>() {
+    private var defaultLabelStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var labelStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
     constructor(label: Supplier<String>) : this(
@@ -31,6 +32,12 @@ class ButtonNode private constructor(
 
     fun labelStyle(style: Consumer<UiStyle.Builder>): ButtonNode {
         labelStyleConfigurer = Objects.requireNonNull(style, "labelStyle")
+        invalidateLayout()
+        return this
+    }
+
+    internal fun defaultLabelStyle(style: Consumer<UiStyle.Builder>): ButtonNode {
+        defaultLabelStyleConfigurer = Objects.requireNonNull(style, "labelStyle")
         invalidateLayout()
         return this
     }
@@ -83,7 +90,8 @@ class ButtonNode private constructor(
         )
     }
 
-    private fun labelStyle(): UiStyle = innerStyle(labelStyleConfigurer)
+    private fun labelStyle(): UiStyle =
+        innerStyle(defaultLabelStyleConfigurer, labelStyleConfigurer)
 
     private fun textScale(style: UiStyle): Float = style.fontSize() / 9f
 

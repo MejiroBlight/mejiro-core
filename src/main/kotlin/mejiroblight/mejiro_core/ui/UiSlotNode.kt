@@ -6,6 +6,9 @@ import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.world.inventory.Slot
 
 class UiSlotNode(private val slot: Slot) : UiNode<UiSlotNode>() {
+    private var defaultSlotStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var slotStyleConfigurer: Consumer<UiStyle.Builder>? = null
+
     init {
         style(DEFAULT_STYLE)
     }
@@ -14,10 +17,21 @@ class UiSlotNode(private val slot: Slot) : UiNode<UiSlotNode>() {
 
     fun slot(): Slot = slot
 
+    internal fun defaultSlotStyle(configure: Consumer<UiStyle.Builder>) {
+        defaultSlotStyleConfigurer = configure
+        applySlotStyle()
+    }
+
     internal fun configureSlotStyle(configure: Consumer<UiStyle.Builder>) {
+        slotStyleConfigurer = configure
+        applySlotStyle()
+    }
+
+    private fun applySlotStyle() {
         style(Consumer { builder ->
             DEFAULT_STYLE.accept(builder)
-            configure.accept(builder)
+            defaultSlotStyleConfigurer?.accept(builder)
+            slotStyleConfigurer?.accept(builder)
         })
     }
 

@@ -21,6 +21,10 @@ class SelectBoxNode(
     private val options: List<Component>
     private var expanded = false
     private var highlightedIndex = 0
+    private var defaultControlStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var defaultLabelStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var defaultOptionStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var defaultArrowStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var controlStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var labelStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var optionStyleConfigurer: Consumer<UiStyle.Builder>? = null
@@ -74,6 +78,20 @@ class SelectBoxNode(
 
     fun arrowStyle(style: Consumer<UiStyle.Builder>): SelectBoxNode {
         arrowStyleConfigurer = Objects.requireNonNull(style, "arrowStyle")
+        invalidateLayout()
+        return this
+    }
+
+    internal fun defaultPartStyles(
+        controlStyle: Consumer<UiStyle.Builder>,
+        labelStyle: Consumer<UiStyle.Builder>,
+        optionStyle: Consumer<UiStyle.Builder>,
+        arrowStyle: Consumer<UiStyle.Builder>
+    ): SelectBoxNode {
+        defaultControlStyleConfigurer = Objects.requireNonNull(controlStyle, "controlStyle")
+        defaultLabelStyleConfigurer = Objects.requireNonNull(labelStyle, "labelStyle")
+        defaultOptionStyleConfigurer = Objects.requireNonNull(optionStyle, "optionStyle")
+        defaultArrowStyleConfigurer = Objects.requireNonNull(arrowStyle, "arrowStyle")
         invalidateLayout()
         return this
     }
@@ -270,20 +288,33 @@ class SelectBoxNode(
     }
 
     private fun controlStyle(): UiStyle =
-        partStyle(controlStyleConfigurer, CONTROL_HEIGHT, CONTROL_COLOR)
+        partStyle(
+            defaultControlStyleConfigurer,
+            controlStyleConfigurer,
+            CONTROL_HEIGHT,
+            CONTROL_COLOR
+        )
 
     private fun optionStyle(): UiStyle =
-        partStyle(optionStyleConfigurer, OPTION_HEIGHT, OPTION_COLOR)
+        partStyle(
+            defaultOptionStyleConfigurer,
+            optionStyleConfigurer,
+            OPTION_HEIGHT,
+            OPTION_COLOR
+        )
 
     private fun arrowStyle(): UiStyle {
         val builder = UiStyle.builder().backgroundColor(colorCode(ARROW_COLOR))
+        defaultArrowStyleConfigurer?.accept(builder)
         arrowStyleConfigurer?.accept(builder)
         return builder.build()
     }
 
-    private fun labelStyle(): UiStyle = innerStyle(labelStyleConfigurer)
+    private fun labelStyle(): UiStyle =
+        innerStyle(defaultLabelStyleConfigurer, labelStyleConfigurer)
 
     private fun partStyle(
+        defaults: Consumer<UiStyle.Builder>?,
         configure: Consumer<UiStyle.Builder>?,
         defaultHeight: Int,
         defaultBackground: Int
@@ -292,6 +323,7 @@ class SelectBoxNode(
             .height(defaultHeight)
             .backgroundColor(colorCode(defaultBackground))
             .border(colorCode(BORDER_COLOR), 1)
+        defaults?.accept(builder)
         configure?.accept(builder)
         return builder.build()
     }

@@ -9,6 +9,8 @@ class ProgressBarNode(
     private val progress: IntSupplier,
     private val maximum: IntSupplier
 ) : UiNode<ProgressBarNode>() {
+    private var defaultTrackStyleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var defaultFillStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var trackStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var fillStyleConfigurer: Consumer<UiStyle.Builder>? = null
 
@@ -33,6 +35,16 @@ class ProgressBarNode(
 
     fun fillStyle(style: Consumer<UiStyle.Builder>): ProgressBarNode {
         fillStyleConfigurer = Objects.requireNonNull(style, "fillStyle")
+        invalidateLayout()
+        return this
+    }
+
+    internal fun defaultPartStyles(
+        trackStyle: Consumer<UiStyle.Builder>,
+        fillStyle: Consumer<UiStyle.Builder>
+    ): ProgressBarNode {
+        defaultTrackStyleConfigurer = Objects.requireNonNull(trackStyle, "trackStyle")
+        defaultFillStyleConfigurer = Objects.requireNonNull(fillStyle, "fillStyle")
         invalidateLayout()
         return this
     }
@@ -68,16 +80,20 @@ class ProgressBarNode(
         }
     }
 
-    private fun trackStyle(): UiStyle = partStyle(trackStyleConfigurer, null)
+    private fun trackStyle(): UiStyle =
+        partStyle(defaultTrackStyleConfigurer, trackStyleConfigurer, null)
 
-    private fun fillStyle(): UiStyle = partStyle(fillStyleConfigurer, FILL_COLOR)
+    private fun fillStyle(): UiStyle =
+        partStyle(defaultFillStyleConfigurer, fillStyleConfigurer, FILL_COLOR)
 
     private fun partStyle(
+        defaults: Consumer<UiStyle.Builder>?,
         configure: Consumer<UiStyle.Builder>?,
         color: String?
     ): UiStyle {
         val builder = UiStyle.builder()
         color?.let(builder::backgroundColor)
+        defaults?.accept(builder)
         configure?.accept(builder)
         return builder.build()
     }

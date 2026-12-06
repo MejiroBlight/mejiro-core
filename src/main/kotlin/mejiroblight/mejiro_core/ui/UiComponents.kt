@@ -13,291 +13,335 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
-object UiComponents {
-    private val defaultStyle = Consumer<UiStyle.Builder> {}
-    private const val DEFAULT_SLOT_GRID_COLUMNS = 9
-    private const val MAIN_INVENTORY_SLOT_COUNT = 27
-    private const val HOTBAR_SLOT_COUNT = 9
-    private const val PLAYER_INVENTORY_SLOT_COUNT =
-        MAIN_INVENTORY_SLOT_COUNT + HOTBAR_SLOT_COUNT
+open class UiComponents {
+    private companion object {
+        const val DEFAULT_SLOT_GRID_COLUMNS = 9
+        const val MAIN_INVENTORY_SLOT_COUNT = 27
+        const val HOTBAR_SLOT_COUNT = 9
+        const val PLAYER_INVENTORY_SLOT_COUNT =
+            MAIN_INVENTORY_SLOT_COUNT + HOTBAR_SLOT_COUNT
+    }
 
-    @JvmStatic
-    fun div(vararg children: UiNode<*>): DivNode = div(defaultStyle, *children)
-
-    @JvmStatic
+    fun div(vararg children: UiNode<*>): DivNode =
+        styled(DivNode().children(*children), defaultConsumer(::configureDivDefaults))
     fun div(style: Consumer<UiStyle.Builder>, vararg children: UiNode<*>): DivNode =
-        styled(DivNode().children(*children), style)
-
-    @JvmStatic
+        styled(DivNode().children(*children), defaultConsumer(::configureDivDefaults), style)
     fun state(
         polling: Supplier<*>,
         vararg children: UiNode<*>
-    ): StateNode = StateNode(polling, *children)
-
-    @JvmStatic
+    ): StateNode = styled(
+        StateNode(polling, *children),
+        defaultConsumer(::configureStateDefaults)
+    )
     fun state(
         polling: Supplier<*>,
         style: Consumer<UiStyle.Builder>,
         vararg children: UiNode<*>
-    ): StateNode = styled(StateNode(polling, *children), style)
-
-    @JvmStatic
+    ): StateNode = styled(
+        StateNode(polling, *children),
+        defaultConsumer(::configureStateDefaults),
+        style
+    )
     fun state(
         polling: Array<out Supplier<*>>,
         vararg children: UiNode<*>
-    ): StateNode = StateNode(polling, *children)
-
-    @JvmStatic
+    ): StateNode = styled(
+        StateNode(polling, *children),
+        defaultConsumer(::configureStateDefaults)
+    )
     fun state(
         polling: Array<out Supplier<*>>,
         style: Consumer<UiStyle.Builder>,
         vararg children: UiNode<*>
-    ): StateNode = styled(StateNode(polling, *children), style)
-
-    @JvmStatic
+    ): StateNode = styled(
+        StateNode(polling, *children),
+        defaultConsumer(::configureStateDefaults),
+        style
+    )
     fun condition(
         condition: Supplier<Boolean>,
         vararg children: UiNode<*>
-    ): ConditionalNode = ConditionalNode(condition, *children)
-
-    @JvmStatic
+    ): ConditionalNode = styled(
+        ConditionalNode(condition, *children),
+        defaultConsumer(::configureConditionDefaults)
+    )
     fun condition(
         condition: Supplier<Boolean>,
         style: Consumer<UiStyle.Builder>,
         vararg children: UiNode<*>
-    ): ConditionalNode = styled(ConditionalNode(condition, *children), style)
-
-    @JvmStatic
+    ): ConditionalNode = styled(
+        ConditionalNode(condition, *children),
+        defaultConsumer(::configureConditionDefaults),
+        style
+    )
     fun <T> each(
         items: List<T>,
         style: Consumer<UiStyle.Builder>,
         itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
-    ): EachNode<T> = styled(EachNode(items, itemFactory), style)
-
-    @JvmStatic
+    ): EachNode<T> = styled(
+        EachNode(items, itemFactory),
+        defaultConsumer(::configureEachDefaults),
+        style
+    )
     fun <T> each(
         items: Supplier<out List<T>>,
         style: Consumer<UiStyle.Builder>,
         itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
-    ): EachNode<T> = styled(EachNode(items, itemFactory), style)
+    ): EachNode<T> = styled(
+        EachNode(items, itemFactory),
+        defaultConsumer(::configureEachDefaults),
+        style
+    )
 
-    @JvmStatic
+    fun <T> each(
+        items: List<T>,
+        itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
+    ): EachNode<T> = styled(
+        EachNode(items, itemFactory),
+        defaultConsumer(::configureEachDefaults)
+    )
+
+    fun <T> each(
+        items: Supplier<out List<T>>,
+        itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
+    ): EachNode<T> = styled(
+        EachNode(items, itemFactory),
+        defaultConsumer(::configureEachDefaults)
+    )
     fun button(label: Supplier<String>, onClick: UiEventHandler<ClickEvent>): ButtonNode =
-        ButtonNode(label).onClick(Objects.requireNonNull(onClick, "onClick"))
-
-    @JvmStatic
+        withButtonDefaults(
+            styled(
+                ButtonNode(label).onClick(Objects.requireNonNull(onClick, "onClick")),
+                defaultConsumer(::configureButtonDefaults)
+            )
+        )
     fun button(
         style: Consumer<UiStyle.Builder>,
         label: Supplier<String>,
         onClick: UiEventHandler<ClickEvent>
-    ): ButtonNode = styled(button(label, onClick), style)
-
-    @JvmStatic
+    ): ButtonNode = styled(button(label, onClick), defaultConsumer(::configureButtonDefaults), style)
     fun buttonComponent(
         label: Supplier<Component>,
         onClick: UiEventHandler<ClickEvent>
     ): ButtonNode =
-        ButtonNode.fromComponent(label).onClick(Objects.requireNonNull(onClick, "onClick"))
-
-    @JvmStatic
+        withButtonDefaults(
+            styled(
+                ButtonNode.fromComponent(label).onClick(Objects.requireNonNull(onClick, "onClick")),
+                defaultConsumer(::configureButtonDefaults)
+            )
+        )
     fun buttonComponent(
         style: Consumer<UiStyle.Builder>,
         label: Supplier<Component>,
         onClick: UiEventHandler<ClickEvent>
-    ): ButtonNode = styled(buttonComponent(label, onClick), style)
-
-    @JvmStatic
+    ): ButtonNode = styled(
+        buttonComponent(label, onClick),
+        defaultConsumer(::configureButtonDefaults),
+        style
+    )
     fun button(label: String, onClick: UiEventHandler<ClickEvent>): ButtonNode =
         button(Supplier { label }, onClick)
-
-    @JvmStatic
     fun button(
         style: Consumer<UiStyle.Builder>,
         label: String,
         onClick: UiEventHandler<ClickEvent>
     ): ButtonNode = button(style, Supplier { label }, onClick)
-
-    @JvmStatic
     fun button(label: Component, onClick: UiEventHandler<ClickEvent>): ButtonNode =
-        ButtonNode(label).onClick(Objects.requireNonNull(onClick, "onClick"))
-
-    @JvmStatic
+        withButtonDefaults(
+            styled(
+                ButtonNode(label).onClick(Objects.requireNonNull(onClick, "onClick")),
+                defaultConsumer(::configureButtonDefaults)
+            )
+        )
     fun button(
         style: Consumer<UiStyle.Builder>,
         label: Component,
         onClick: UiEventHandler<ClickEvent>
-    ): ButtonNode = styled(button(label, onClick), style)
-
-    @JvmStatic
+    ): ButtonNode = styled(
+        button(label, onClick),
+        defaultConsumer(::configureButtonDefaults),
+        style
+    )
     fun textField(value: Supplier<String>, onChanged: Consumer<String>): TextFieldNode =
-        TextFieldNode(value, onChanged, Component.empty())
-
-    @JvmStatic
+        withTextFieldDefaults(styled(
+            TextFieldNode(value, onChanged, Component.empty()),
+            defaultConsumer(::configureTextFieldDefaults)
+        ))
     fun textField(
         style: Consumer<UiStyle.Builder>,
         value: Supplier<String>,
         onChanged: Consumer<String>
-    ): TextFieldNode = styled(textField(value, onChanged), style)
-
-    @JvmStatic
+    ): TextFieldNode = styled(
+        textField(value, onChanged),
+        defaultConsumer(::configureTextFieldDefaults),
+        style
+    )
     fun textField(
         value: Supplier<String>,
         onChanged: Consumer<String>,
         placeholder: Component
-    ): TextFieldNode = TextFieldNode(value, onChanged, placeholder)
-
-    @JvmStatic
+    ): TextFieldNode = withTextFieldDefaults(styled(
+        TextFieldNode(value, onChanged, placeholder),
+        defaultConsumer(::configureTextFieldDefaults)
+    ))
     fun textField(
         style: Consumer<UiStyle.Builder>,
         value: Supplier<String>,
         onChanged: Consumer<String>,
         placeholder: Component
-    ): TextFieldNode = styled(textField(value, onChanged, placeholder), style)
-
-    @JvmStatic
+    ): TextFieldNode = styled(
+        withTextFieldDefaults(
+            styled(
+                TextFieldNode(value, onChanged, placeholder),
+                defaultConsumer(::configureTextFieldDefaults)
+            )
+        ),
+        defaultConsumer(::configureTextFieldDefaults),
+        style
+    )
     fun slider(
         minimum: Double,
         maximum: Double,
         value: DoubleSupplier,
         onChanged: DoubleConsumer
-    ): SliderNode = SliderNode(minimum, maximum, value, onChanged)
-
-    @JvmStatic
+    ): SliderNode = withSliderDefaults(styled(
+        SliderNode(minimum, maximum, value, onChanged),
+        defaultConsumer(::configureSliderDefaults)
+    ))
     fun slider(
         style: Consumer<UiStyle.Builder>,
         minimum: Double,
         maximum: Double,
         value: DoubleSupplier,
         onChanged: DoubleConsumer
-    ): SliderNode = styled(slider(minimum, maximum, value, onChanged), style)
-
-    @JvmStatic
+    ): SliderNode = styled(
+        slider(minimum, maximum, value, onChanged),
+        defaultConsumer(::configureSliderDefaults),
+        style
+    )
     fun radio(
         label: Component,
         selected: BooleanSupplier,
         onSelect: Runnable
-    ): RadioNode = RadioNode(label, selected, onSelect)
-
-    @JvmStatic
+    ): RadioNode = withRadioDefaults(styled(
+        RadioNode(label, selected, onSelect),
+        defaultConsumer(::configureRadioDefaults)
+    ))
     fun radio(
         style: Consumer<UiStyle.Builder>,
         label: Component,
         selected: BooleanSupplier,
         onSelect: Runnable
-    ): RadioNode = styled(radio(label, selected, onSelect), style)
-
-    @JvmStatic
+    ): RadioNode = styled(
+        radio(label, selected, onSelect),
+        defaultConsumer(::configureRadioDefaults),
+        style
+    )
     fun radio(
         label: String,
         selected: BooleanSupplier,
         onSelect: Runnable
     ): RadioNode = radio(Component.literal(label), selected, onSelect)
-
-    @JvmStatic
     fun radio(
         style: Consumer<UiStyle.Builder>,
         label: String,
         selected: BooleanSupplier,
         onSelect: Runnable
-    ): RadioNode = styled(radio(label, selected, onSelect), style)
-
-    @JvmStatic
+    ): RadioNode = styled(
+        radio(label, selected, onSelect),
+        defaultConsumer(::configureRadioDefaults),
+        style
+    )
     fun selectBox(
         options: List<Component>,
         selectedIndex: IntSupplier,
         onSelected: IntConsumer
-    ): SelectBoxNode = SelectBoxNode(options, selectedIndex, onSelected)
-
-    @JvmStatic
+    ): SelectBoxNode = withSelectBoxDefaults(styled(
+        SelectBoxNode(options, selectedIndex, onSelected),
+        defaultConsumer(::configureSelectBoxDefaults)
+    ))
     fun selectBox(
         style: Consumer<UiStyle.Builder>,
         options: List<Component>,
         selectedIndex: IntSupplier,
         onSelected: IntConsumer
-    ): SelectBoxNode = styled(selectBox(options, selectedIndex, onSelected), style)
-
-    @JvmStatic
+    ): SelectBoxNode = styled(
+        selectBox(options, selectedIndex, onSelected),
+        defaultConsumer(::configureSelectBoxDefaults),
+        style
+    )
     fun text(text: Supplier<String>): TextNode {
         Objects.requireNonNull(text, "text")
-        return TextNode(Supplier {
-            Component.literal(Objects.requireNonNull(text.get(), "text supplier returned null"))
-        })
+        return styled(
+            TextNode(Supplier {
+                Component.literal(Objects.requireNonNull(text.get(), "text supplier returned null"))
+            }),
+            defaultConsumer(::configureTextDefaults)
+        )
     }
 
-    @JvmStatic
     fun text(style: Consumer<UiStyle.Builder>, text: Supplier<String>): TextNode =
-        styled(text(text), style)
+        styled(text(text), defaultConsumer(::configureTextDefaults), style)
 
-    @JvmStatic
     fun textComponent(text: Supplier<Component>): TextNode =
-        TextNode(Objects.requireNonNull(text, "text"))
+        styled(
+            TextNode(Objects.requireNonNull(text, "text")),
+            defaultConsumer(::configureTextDefaults)
+        )
 
-    @JvmStatic
     fun textComponent(
         style: Consumer<UiStyle.Builder>,
         text: Supplier<Component>
-    ): TextNode = styled(textComponent(text), style)
+    ): TextNode = styled(textComponent(text), defaultConsumer(::configureTextDefaults), style)
 
-    @JvmStatic
     fun text(text: String): TextNode = text(Supplier { text })
 
-    @JvmStatic
     fun text(style: Consumer<UiStyle.Builder>, text: String): TextNode =
-        text(style, Supplier { text })
+        styled(text(Supplier { text }), defaultConsumer(::configureTextDefaults), style)
 
-    @JvmStatic
     fun text(text: Component): TextNode = textComponent(Supplier { text })
 
-    @JvmStatic
     fun text(style: Consumer<UiStyle.Builder>, text: Component): TextNode =
-        textComponent(style, Supplier { text })
+        styled(textComponent(Supplier { text }), defaultConsumer(::configureTextDefaults), style)
 
-    @JvmStatic
-    fun label(text: Supplier<Component>): TextNode =
-        textComponent(text)
+    fun label(text: Supplier<Component>): TextNode = textComponent(text)
 
-    @JvmStatic
     fun label(style: Consumer<UiStyle.Builder>, text: Supplier<Component>): TextNode =
-        styled(label(text), style)
+        styled(label(text), defaultConsumer(::configureTextDefaults), style)
 
-    @JvmStatic
     fun label(text: Component): TextNode = label(Supplier { text })
 
-    @JvmStatic
     fun label(style: Consumer<UiStyle.Builder>, text: Component): TextNode =
-        label(style, Supplier { text })
+        styled(label(text), defaultConsumer(::configureTextDefaults), style)
 
-    @JvmStatic
     fun item(item: Supplier<ItemStack>): ItemNode =
-        ItemNode(Objects.requireNonNull(item, "item"))
+        styled(
+            ItemNode(Objects.requireNonNull(item, "item")),
+            defaultConsumer(::configureItemDefaults)
+        )
 
-    @JvmStatic
     fun item(style: Consumer<UiStyle.Builder>, item: Supplier<ItemStack>): ItemNode =
-        styled(item(item), style)
+        styled(item(item), defaultConsumer(::configureItemDefaults), style)
 
-    @JvmStatic
     fun item(item: ItemStack): ItemNode {
         Objects.requireNonNull(item, "item")
         return item(Supplier { item })
     }
 
-    @JvmStatic
     fun item(style: Consumer<UiStyle.Builder>, item: ItemStack): ItemNode =
-        item(style, Supplier { Objects.requireNonNull(item, "item") })
+        styled(item(Supplier { Objects.requireNonNull(item, "item") }), defaultConsumer(::configureItemDefaults), style)
 
-    @JvmStatic
     fun slot(slot: Slot): UiSlotNode =
-        UiSlotNode(Objects.requireNonNull(slot, "slot"))
+        UiSlotNode(Objects.requireNonNull(slot, "slot")).also {
+            it.defaultSlotStyle(defaultConsumer(::configureSlotDefaults))
+        }
 
-    @JvmStatic
     fun slot(slot: Slot, vararg children: UiNode<*>): UiSlotNode =
         slot(slot).children(*children)
 
-    @JvmStatic
     fun slot(style: Consumer<UiStyle.Builder>, slot: Slot): UiSlotNode =
         slot(style, slot, *emptyArray())
 
-    @JvmStatic
     fun slot(
         style: Consumer<UiStyle.Builder>,
         slot: Slot,
@@ -307,40 +351,164 @@ object UiComponents {
             node.configureSlotStyle(Objects.requireNonNull(style, "style"))
         }
 
-    @JvmStatic
     fun slotGrid(slots: List<Slot>): SlotGridNode =
         slotGrid(slots, DEFAULT_SLOT_GRID_COLUMNS)
 
-    @JvmStatic
     fun slotGrid(slots: List<Slot>, columns: Int): SlotGridNode =
-        slotGrid(defaultStyle, slots, columns)
+        styledDiv(
+            createSlotGrid(slots, columns),
+            defaultConsumer(::configureSlotGridDefaults)
+        )
 
-    @JvmStatic
-    fun slotGrid(
-        style: Consumer<UiStyle.Builder>,
-        slots: List<Slot>
-    ): SlotGridNode = slotGrid(style, slots, DEFAULT_SLOT_GRID_COLUMNS)
+    fun slotGrid(style: Consumer<UiStyle.Builder>, slots: List<Slot>): SlotGridNode =
+        slotGrid(style, slots, DEFAULT_SLOT_GRID_COLUMNS)
 
-    @JvmStatic
     fun slotGrid(
         style: Consumer<UiStyle.Builder>,
         slots: List<Slot>,
         columns: Int
-    ): SlotGridNode {
-        val node = createSlotGrid(slots, columns)
-        node.style(Objects.requireNonNull(style, "style"))
-        return node
-    }
+    ): SlotGridNode = styledDiv(
+        createSlotGrid(slots, columns),
+        defaultConsumer(::configureSlotGridDefaults),
+        style
+    )
 
-    @JvmStatic
     fun playerInventory(slots: List<Slot>): PlayerInventoryNode =
-        playerInventory(defaultStyle, slots)
+        styledDiv(
+            createPlayerInventory(slots),
+            Consumer { builder ->
+                builder.display(Display.FLEX)
+                    .flexDirection(FlexDirection.COLUMN)
+                    .gap(4)
+                configurePlayerInventoryDefaults(builder)
+            }
+        )
 
-    @JvmStatic
     fun playerInventory(
         style: Consumer<UiStyle.Builder>,
         slots: List<Slot>
-    ): PlayerInventoryNode {
+    ): PlayerInventoryNode = styledDiv(
+        createPlayerInventory(slots),
+        Consumer { builder ->
+            builder.display(Display.FLEX)
+                .flexDirection(FlexDirection.COLUMN)
+                .gap(4)
+            configurePlayerInventoryDefaults(builder)
+        },
+        style
+    )
+
+    fun progressBar(progress: IntSupplier, maximum: IntSupplier): ProgressBarNode =
+        withProgressBarDefaults(styled(
+            ProgressBarNode(
+                Objects.requireNonNull(progress, "progress"),
+                Objects.requireNonNull(maximum, "maximum")
+            ),
+            defaultConsumer(::configureProgressBarDefaults)
+        ))
+
+    fun progressBar(
+        style: Consumer<UiStyle.Builder>,
+        progress: IntSupplier,
+        maximum: IntSupplier
+    ): ProgressBarNode = styled(
+        progressBar(progress, maximum),
+        defaultConsumer(::configureProgressBarDefaults),
+        style
+    )
+
+    protected open fun configureDivDefaults(style: UiStyle.Builder) {}
+    protected open fun configureStateDefaults(style: UiStyle.Builder) {}
+    protected open fun configureConditionDefaults(style: UiStyle.Builder) {}
+    protected open fun configureEachDefaults(style: UiStyle.Builder) {}
+    protected open fun configureButtonDefaults(style: UiStyle.Builder) {}
+    protected open fun configureButtonLabelDefaults(style: UiStyle.Builder) {}
+    protected open fun configureTextFieldDefaults(style: UiStyle.Builder) {}
+    protected open fun configureTextFieldTextDefaults(style: UiStyle.Builder) {}
+    protected open fun configureTextFieldPlaceholderDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSliderDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSliderTrackDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSliderThumbDefaults(style: UiStyle.Builder) {}
+    protected open fun configureRadioDefaults(style: UiStyle.Builder) {}
+    protected open fun configureRadioLabelDefaults(style: UiStyle.Builder) {}
+    protected open fun configureRadioMarkerDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSelectBoxDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSelectBoxControlDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSelectBoxLabelDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSelectBoxOptionDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSelectBoxArrowDefaults(style: UiStyle.Builder) {}
+    protected open fun configureTextDefaults(style: UiStyle.Builder) {}
+    protected open fun configureItemDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSlotDefaults(style: UiStyle.Builder) {}
+    protected open fun configureSlotGridDefaults(style: UiStyle.Builder) {}
+    protected open fun configurePlayerInventoryDefaults(style: UiStyle.Builder) {}
+    protected open fun configureProgressBarDefaults(style: UiStyle.Builder) {}
+    protected open fun configureProgressBarTrackDefaults(style: UiStyle.Builder) {}
+    protected open fun configureProgressBarFillDefaults(style: UiStyle.Builder) {}
+
+    private fun <N : UiNode<N>> styled(
+        node: N,
+        defaults: Consumer<UiStyle.Builder>,
+        configure: Consumer<UiStyle.Builder>? = null
+    ): N = node.style(Consumer { builder ->
+        defaults.accept(builder)
+        configure?.let { Objects.requireNonNull(it, "style").accept(builder) }
+    })
+
+    private fun <N : DivNode> styledDiv(
+        node: N,
+        defaults: Consumer<UiStyle.Builder>,
+        configure: Consumer<UiStyle.Builder>? = null
+    ): N {
+        node.style(Consumer { builder ->
+            defaults.accept(builder)
+            configure?.let { Objects.requireNonNull(it, "style").accept(builder) }
+        })
+        return node
+    }
+
+    private fun defaultConsumer(configure: (UiStyle.Builder) -> Unit): Consumer<UiStyle.Builder> =
+        Consumer { builder -> configure(builder) }
+
+    private fun withButtonDefaults(node: ButtonNode): ButtonNode =
+        node.defaultLabelStyle(defaultConsumer(::configureButtonLabelDefaults))
+
+    private fun withTextFieldDefaults(node: TextFieldNode): TextFieldNode =
+        node.defaultPartStyles(
+            defaultConsumer(::configureTextFieldTextDefaults),
+            defaultConsumer(::configureTextFieldPlaceholderDefaults)
+        )
+
+    private fun withSliderDefaults(node: SliderNode): SliderNode =
+        node.defaultPartStyles(
+            defaultConsumer(::configureSliderTrackDefaults),
+            defaultConsumer(::configureSliderThumbDefaults)
+        )
+
+    private fun withRadioDefaults(node: RadioNode): RadioNode =
+        node.defaultPartStyles(
+            defaultConsumer(::configureRadioLabelDefaults),
+            defaultConsumer(::configureRadioMarkerDefaults)
+        )
+
+    private fun withSelectBoxDefaults(node: SelectBoxNode): SelectBoxNode =
+        node.defaultPartStyles(
+            defaultConsumer(::configureSelectBoxControlDefaults),
+            defaultConsumer(::configureSelectBoxLabelDefaults),
+            defaultConsumer(::configureSelectBoxOptionDefaults),
+            defaultConsumer(::configureSelectBoxArrowDefaults)
+        )
+
+    private fun withProgressBarDefaults(node: ProgressBarNode): ProgressBarNode =
+        node.defaultPartStyles(
+            defaultConsumer(::configureProgressBarTrackDefaults),
+            defaultConsumer(::configureProgressBarFillDefaults)
+        )
+
+    private fun createSlotGrid(slots: List<Slot>, columns: Int): SlotGridNode =
+        SlotGridNode(slots, columns, this)
+
+    private fun createPlayerInventory(slots: List<Slot>): PlayerInventoryNode {
         val checkedSlots = Objects.requireNonNull(slots, "slots")
         require(checkedSlots.size == PLAYER_INVENTORY_SLOT_COUNT) {
             "Player inventory requires 36 registered slots ordered as 27 inventory slots then 9 hotbar slots"
@@ -353,37 +521,7 @@ object UiComponents {
             checkedSlots.subList(MAIN_INVENTORY_SLOT_COUNT, PLAYER_INVENTORY_SLOT_COUNT),
             DEFAULT_SLOT_GRID_COLUMNS
         )
-        val node = PlayerInventoryNode(inventoryGrid, hotbarGrid)
-        node.style(
-            Consumer { builder ->
-                builder.display(Display.FLEX)
-                    .flexDirection(FlexDirection.COLUMN)
-                    .gap(4)
-                Objects.requireNonNull(style, "style").accept(builder)
-            }
-        )
-        return node
+        return PlayerInventoryNode(inventoryGrid, hotbarGrid)
     }
 
-    @JvmStatic
-    fun progressBar(progress: IntSupplier, maximum: IntSupplier): ProgressBarNode =
-        ProgressBarNode(
-            Objects.requireNonNull(progress, "progress"),
-            Objects.requireNonNull(maximum, "maximum")
-        )
-
-    @JvmStatic
-    fun progressBar(
-        style: Consumer<UiStyle.Builder>,
-        progress: IntSupplier,
-        maximum: IntSupplier
-    ): ProgressBarNode = styled(progressBar(progress, maximum), style)
-
-    private fun <N : UiNode<N>> styled(
-        node: N,
-        configure: Consumer<UiStyle.Builder>
-    ): N = node.style(Objects.requireNonNull(configure, "style"))
-
-    private fun createSlotGrid(slots: List<Slot>, columns: Int): SlotGridNode =
-        SlotGridNode(slots, columns)
 }
