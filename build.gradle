@@ -8,13 +8,21 @@ plugins {
 
 repositories {
     maven {
+        url = 'https://www.cursemaven.com'
+    }
+    maven {
         name = 'Kotlin for Forge'
         url = 'https://thedarkcolour.github.io/KotlinForForge/'
     }
 }
 
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 dependencies {
     implementation 'thedarkcolour:kotlinforforge-neoforge:5.9.0'
+    localRuntime 'curse.maven:jei-238222:8895652'
 }
 
 tasks.named('wrapper', Wrapper).configure {

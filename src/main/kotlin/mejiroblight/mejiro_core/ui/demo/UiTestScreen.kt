@@ -1,4 +1,4 @@
-package mejiroblight.mejiro_core.client
+package mejiroblight.mejiro_core.ui.demo
 
 import java.util.ArrayList
 import java.util.function.Supplier

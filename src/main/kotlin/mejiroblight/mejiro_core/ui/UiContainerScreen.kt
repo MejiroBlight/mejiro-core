@@ -12,6 +12,7 @@ abstract class UiContainerScreen<M : AbstractContainerMenu>(
     inventory: Inventory,
     title: Component
 ) : AbstractContainerScreen<M>(menu, inventory, title) {
+    private val containerMenu = menu
     private var uiHost: UiHost? = null
 
     override fun init() {
@@ -38,6 +39,7 @@ abstract class UiContainerScreen<M : AbstractContainerMenu>(
 
     protected fun layoutUi() {
         uiHost?.layout(leftPos, topPos, uiWidth(), uiHeight())
+        syncUiSlots()
     }
 
     protected fun beforeUiRender(
@@ -55,14 +57,18 @@ abstract class UiContainerScreen<M : AbstractContainerMenu>(
     ) {
         beforeUiRender(graphics, partialTick, mouseX, mouseY)
         uiHost().render(graphics, mouseX, mouseY, partialTick)
+        syncUiSlots()
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean =
-        uiHost?.mouseClicked(mouseX, mouseY, button) == true ||
-            super.mouseClicked(mouseX, mouseY, button)
+    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        val handledByUi = uiHost?.mouseClicked(mouseX, mouseY, button) == true
+        syncUiSlots()
+        return handledByUi || super.mouseClicked(mouseX, mouseY, button)
+    }
 
     override fun mouseMoved(mouseX: Double, mouseY: Double) {
         uiHost?.mouseMoved(mouseX, mouseY)
+        syncUiSlots()
         super.mouseMoved(mouseX, mouseY)
     }
 
@@ -71,7 +77,23 @@ abstract class UiContainerScreen<M : AbstractContainerMenu>(
         mouseY: Double,
         horizontalScroll: Double,
         verticalScroll: Double
-    ): Boolean =
-        uiHost?.mouseScrolled(mouseX, mouseY, verticalScroll) == true ||
-            super.mouseScrolled(mouseX, mouseY, horizontalScroll, verticalScroll)
+    ): Boolean {
+        val handledByUi = uiHost?.mouseScrolled(mouseX, mouseY, verticalScroll) == true
+        syncUiSlots()
+        return handledByUi || super.mouseScrolled(mouseX, mouseY, horizontalScroll, verticalScroll)
+    }
+
+    private fun syncUiSlots() {
+        (containerMenu as? UiSlotMenu)?.clearUiSlotPositions()
+        val root = uiHost?.root() ?: return
+        syncUiSlots(root)
+    }
+
+    private fun syncUiSlots(node: UiNode<*>) {
+        if (node is UiSlotNode) {
+            node.slot().x = node.bounds().x() - leftPos
+            node.slot().y = node.bounds().y() - topPos
+        }
+        node.children().forEach(::syncUiSlots)
+    }
 }

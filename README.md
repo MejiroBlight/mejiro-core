@@ -172,3 +172,44 @@ flex 配置、動的テキスト、クリック／ホバーイベント、スク
 任意のノードには `.tooltip(Component.literal("説明"))` または
 `.tooltip(() -> List.of(...))` でツールチップを設定できます。`ItemNode` は既定で
 ItemStack のツールチップを表示し、同じ `.tooltip(...)` 設定で内容を置き換えられます。
+
+### Container のスロット
+
+`UiSlotMenu` のサブクラスで `addUiSlot(id, container, index)` を呼び出すと、
+Menu のスロット登録と画面から参照する名前を一か所に定義できます。
+`UiComponents.slot(menu.uiSlot(id))` を UI ツリーに配置すると、
+`UiContainerScreen` がレイアウト後にノードの位置を Menu のスロットへ反映します。
+従って Screen 側で座標を重複して指定する必要はありません。アイテムの保持や
+クリック／ドラッグ処理はバニラの Menu と Screen が引き続き担当します。
+
+```java
+public final class ExampleMenu extends UiSlotMenu {
+    public static final String INPUT_SLOT = "input";
+
+    public ExampleMenu(MenuType<?> type, int containerId, Container container) {
+        super(type, containerId);
+        addUiSlot(INPUT_SLOT, container, 0);
+    }
+}
+
+@Override
+protected UiNode<?> createUi() {
+    return UiComponents.div(
+            style -> style.display(Display.FLEX)
+                    .flexDirection(FlexDirection.ROW)
+                    .gap(4),
+            UiComponents.slot(menu.uiSlot(ExampleMenu.INPUT_SLOT)));
+}
+```
+
+In-game のコンテナサンプルは `/mejiro_core ui_slots`、state やリストなどの UI テスト画面は
+`/mejiro_ui_test` で開けます。テスト画面を開くキー割り当てはありません。
+サンプル Menu は `ContainerData` を `addDataSlots` に登録し、サーバー側で進行度を更新します。
+クライアント UI は `menu.progress()` を `UiComponents.progressBar` とテキストの Supplier から読み、
+Menu の標準同期を通じて値を表示します。実際の機械では Menu のデータを Block Entity から
+読み取るようにし、クライアント側では同期された Menu の値だけを参照してください。
+
+```kotlin
+UiComponents.progressBar(menu::progress, menu::processDuration)
+UiComponents.text { "Progress: ${menu.progress()} / ${menu.processDuration()}" }
+```

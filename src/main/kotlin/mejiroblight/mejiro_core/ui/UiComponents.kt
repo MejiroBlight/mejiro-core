@@ -3,8 +3,10 @@ package mejiroblight.mejiro_core.ui
 import java.util.Objects
 import java.util.function.Consumer
 import java.util.function.Function
+import java.util.function.IntSupplier
 import java.util.function.Supplier
 import net.minecraft.network.chat.Component
+import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
 object UiComponents {
@@ -157,6 +159,28 @@ object UiComponents {
     @JvmStatic
     fun item(style: Consumer<UiStyle.Builder>, item: ItemStack): ItemNode =
         item(style, Supplier { Objects.requireNonNull(item, "item") })
+
+    @JvmStatic
+    fun slot(slot: Slot): UiSlotNode =
+        UiSlotNode(Objects.requireNonNull(slot, "slot"))
+
+    @JvmStatic
+    fun slot(style: Consumer<UiStyle.Builder>, slot: Slot): UiSlotNode =
+        styled(slot(slot), style)
+
+    @JvmStatic
+    fun progressBar(progress: IntSupplier, maximum: IntSupplier): ProgressBarNode =
+        ProgressBarNode(
+            Objects.requireNonNull(progress, "progress"),
+            Objects.requireNonNull(maximum, "maximum")
+        )
+
+    @JvmStatic
+    fun progressBar(
+        style: Consumer<UiStyle.Builder>,
+        progress: IntSupplier,
+        maximum: IntSupplier
+    ): ProgressBarNode = styled(progressBar(progress, maximum), style)
 
     private fun <N : UiNode<N>> styled(
         node: N,
