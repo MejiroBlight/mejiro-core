@@ -1,6 +1,8 @@
 package mejiroblight.mejiro_core.ui
 
 import java.util.function.Consumer
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.world.inventory.Slot
 
 class UiSlotNode(private val slot: Slot) : UiNode<UiSlotNode>() {
@@ -35,6 +37,16 @@ class UiSlotNode(private val slot: Slot) : UiNode<UiSlotNode>() {
     override fun measuredContentWidth(): Int = SLOT_CONTENT_SIZE
 
     override fun measuredContentHeight(): Int = SLOT_CONTENT_SIZE
+
+    override fun hasTooltip(): Boolean = super.hasTooltip() || slot.hasItem()
+
+    override fun renderTooltip(graphics: GuiGraphics, mouseX: Int, mouseY: Int) {
+        if (super.hasTooltip()) {
+            super.renderTooltip(graphics, mouseX, mouseY)
+        } else if (slot.hasItem()) {
+            graphics.renderTooltip(Minecraft.getInstance().font, slot.item, mouseX, mouseY)
+        }
+    }
 
     companion object {
         private const val SLOT_CONTENT_SIZE = 16

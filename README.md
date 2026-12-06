@@ -263,6 +263,7 @@ Menu のスロット登録と画面から参照する名前を一か所に定義
 slot は既定で `padding(1)`、背景色 `#FF51473D`、枠線 `#FF1B1815`（幅1px）です。
 `UiComponents.slot(slot, child)` または `.add(child)` でアイコンなどの子ノードを追加できます。
 子ノードは slot の padding 内に中央配置されます。
+スロットにアイテムがある場合は、hover 時にその ItemStack の tooltip を表示します。
 `.slotStyle(style -> ...)` でグリッド内の全スロットに共通スタイルを適用できます。
 
 ```java

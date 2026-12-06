@@ -46,8 +46,12 @@ class ItemNode(private val item: Supplier<ItemStack>) : UiNode<ItemNode>() {
         graphics.renderItemDecorations(Minecraft.getInstance().font, stack, bounds().x(), bounds().y())
     }
 
-    override fun hasTooltip(): Boolean =
-        super.hasTooltip() || !Objects.requireNonNull(item.get(), "item supplier returned null").isEmpty
+    override fun hasTooltip(): Boolean {
+        if (super.hasTooltip()) return true
+        val parentSlot = parent() as? UiSlotNode
+        if (ghost && parentSlot?.slot()?.hasItem() == true) return false
+        return !Objects.requireNonNull(item.get(), "item supplier returned null").isEmpty
+    }
 
     override fun renderTooltip(graphics: GuiGraphics, mouseX: Int, mouseY: Int) {
         if (super.hasTooltip()) {
