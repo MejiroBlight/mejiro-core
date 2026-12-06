@@ -37,6 +37,7 @@ Java 製の UI ノード／レイアウト API です。`UiComponents` でノー
 `UiHost` を Screen に保持して描画・入力を委譲します。ContainerScreen では
 `UiContainerScreen<M>` を継承し、`createUi()` からルートノードを返すだけで
 初期化・レイアウト・描画・クリック／マウス移動／スクロール入力が接続されます。
+各コンポーネントのスタイルは、生成関数の先頭引数に渡す Consumer で設定します。
 `UiComponents.row(...)` と `column(...)` は子要素を順番に配置し、`gap` と `flexGrow`
 で間隔や余白の分配を指定します。重ね合わせが必要な箇所には `box(...)` を使い、
 通常の配置は座標ではなく親子関係とスタイルで表現できます。
@@ -52,12 +53,13 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
     @Override
     protected UiNode<?> createUi() {
         return UiComponents.column(
+                style -> style.padding(8).gap(4),
                 UiComponents.text(title),
                 UiComponents.row(
                         UiComponents.button("Play", event -> play()),
                         UiComponents.button("Stop", event -> stop())
                 )
-        ).style(UiStyle.builder().padding(8).gap(4).build());
+        );
     }
 }
 ```
@@ -65,7 +67,8 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
 `UiState<T>` は値の変更を通知する状態です。UIコンポーネントに渡す式の評価中に
 `UiState.get()` を呼ぶと、その状態が自動追跡されます。状態変更時には依存する値や条件だけを再評価し、
 必要なレイアウトを更新します。ノードを作り直す必要はありません。
-`UiNode.style(...)`、`visible(...)`、`enabled(...)`、ツールチップも同じ方法で追跡できます。
+スタイル Consumer 内の `UiState.get()`、`visible(...)`、`enabled(...)`、ツールチップも
+同じ方法で追跡できます。
 `visible(false)` は描画と入力を止めますが、レイアウト上の領域は維持します。
 通常のラムダ形式の `StateGetter` でも、評価中に `UiState.get()` を呼べば追跡されます。
 `UiState` を読まない外部データは自動検知できないため、変更時に状態へ反映してください。

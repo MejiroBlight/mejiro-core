@@ -11,7 +11,6 @@ import mejiroblight.mejiro_core.ui.UiComponents;
 import mejiroblight.mejiro_core.ui.UiHost;
 import mejiroblight.mejiro_core.ui.UiNode;
 import mejiroblight.mejiro_core.ui.UiState;
-import mejiroblight.mejiro_core.ui.UiStyle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -49,73 +48,66 @@ public final class UiTestScreen extends Screen {
 
     private UiNode<?> createUi() {
         ScrollNode entryList = UiComponents.scroll(
+                        style -> style.width(PANEL_WIDTH - 20)
+                                        .height(92)
+                                        .padding(3)
+                                        .gap(3)
+                                        .backgroundColor("#FF29251F"),
                         UiComponents.eachKeyed(
-                                () -> entries.get(),
-                                TestEntry::id,
-                                this::createEntryRow))
-                .style(UiStyle.builder()
-                        .width(PANEL_WIDTH - 20)
-                        .height(92)
-                        .padding(3)
-                        .gap(3)
-                        .backgroundColor("#FF29251F")
-                        .build());
+                                        () -> entries.get(),
+                                        TestEntry::id,
+                                        this::createEntryRow));
 
         return UiComponents.column(
-                        UiComponents.text("Mejiro Core reactive UI")
-                                .style(UiStyle.builder()
-                                        .height(16)
-                                        .textColor("#FFFFD780")
-                                        .build()),
-                        UiComponents.text(() -> "Signal value: " + count.get())
-                                .style(UiStyle.builder().height(14).build()),
+                        style -> style.width(PANEL_WIDTH)
+                                        .height(PANEL_HEIGHT)
+                                        .padding(10)
+                                        .gap(4)
+                                        .backgroundColor("#FF171411")
+                                        .border("#FF766042", 1),
+                        UiComponents.text(
+                                        style -> style.height(16).textColor("#FFFFD780"),
+                                        "Mejiro Core reactive UI"),
+                        UiComponents.text(
+                                        style -> style.height(14),
+                                        () -> "Signal value: " + count.get()),
                         UiComponents.row(
+                                        style -> style.height(20).gap(4),
                                         button("-1", () -> count.update(value -> value - 1)),
-                                        button("+1", () -> count.update(value -> value + 1)))
-                                .style(UiStyle.builder().height(20).gap(4).build()),
+                                        button("+1", () -> count.update(value -> value + 1))),
                         UiComponents.row(
-                                        UiComponents.text(() -> "Polled Java field: " + polledField.get())
-                                                .style(UiStyle.builder().flexGrow(1).build()),
-                                        button("Change", () -> externalField++))
-                                .style(UiStyle.builder().height(20).gap(4).build()),
+                                        style -> style.height(20).gap(4),
+                                        UiComponents.text(
+                                                style -> style.flexGrow(1),
+                                                () -> "Polled Java field: " + polledField.get()),
+                                        button("Change", () -> externalField++)),
                         button(
                                 () -> showDetails.get() ? "Hide details" : "Show details",
-                                () -> showDetails.update(value -> !value))
-                                .style(UiStyle.builder().height(20).build()),
+                                        () -> showDetails.update(value -> !value)),
                         UiComponents.when(
+                                        style -> style.height(14),
                                         () -> showDetails.get(),
                                         () -> UiComponents.text(
-                                                        () -> "Conditional node is mounted (count " + count.get() + ")")
-                                                .style(UiStyle.builder()
-                                                        .height(14)
-                                                        .textColor("#FF9CDCFE")
-                                                        .build()))
-                                .style(UiStyle.builder().height(14).build()),
-                        UiComponents.text("Keyed list (rename or remove entries)")
-                                .style(UiStyle.builder().height(14).build()),
-                        button("Add entry", this::addEntry)
-                                .style(UiStyle.builder().height(20).build()),
+                                                style -> style.height(14).textColor("#FF9CDCFE"),
+                                                () -> "Conditional node is mounted (count "
+                                                        + count.get() + ")")),
+                        UiComponents.text(
+                                        style -> style.height(14),
+                                        "Keyed list (rename or remove entries)"),
+                        button("Add entry", this::addEntry),
                         entryList,
-                        button("Close", this::onClose)
-                                .style(UiStyle.builder().height(20).build()))
-                .style(UiStyle.builder()
-                        .width(PANEL_WIDTH)
-                        .height(PANEL_HEIGHT)
-                        .padding(10)
-                        .gap(4)
-                        .backgroundColor("#FF171411")
-                        .border("#FF766042", 1)
-                        .build());
+                        button("Close", this::onClose));
     }
 
     private RowNode createEntryRow(UiState<TestEntry> entry) {
         int entryId = entry.get().id();
         return UiComponents.row(
-                        UiComponents.text(() -> entry.get().name())
-                                .style(UiStyle.builder().flexGrow(1).build()),
+                        style -> style.height(20).gap(4),
+                        UiComponents.text(
+                                style -> style.flexGrow(1),
+                                () -> entry.get().name()),
                         button("Rename", () -> updateEntry(entryId, TestEntry::renamed)),
-                        button("Remove", () -> removeEntry(entryId)))
-                .style(UiStyle.builder().height(20).gap(4).build());
+                        button("Remove", () -> removeEntry(entryId)));
     }
 
     private ButtonNode button(String label, Runnable action) {
@@ -124,17 +116,18 @@ public final class UiTestScreen extends Screen {
 
     private ButtonNode button(
             StateGetter<String> label, Runnable action) {
-        return UiComponents.button(label, event -> {
-                    if (event.button() == 0) {
-                        action.run();
-                    }
-                })
-                .style(UiStyle.builder()
+        return UiComponents.button(
+                style -> style.height(20)
                         .padding(3)
                         .backgroundColor("#FF51473D")
                         .hoverBackgroundColor("#FF766042")
-                        .textColor("#FFFFF4DF")
-                        .build());
+                        .textColor("#FFFFF4DF"),
+                label,
+                event -> {
+                    if (event.button() == 0) {
+                        action.run();
+                    }
+                });
     }
 
     private void addEntry() {
