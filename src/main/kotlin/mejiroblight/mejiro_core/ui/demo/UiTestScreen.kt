@@ -83,9 +83,13 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
                     style.display(Display.FLEX)
                         .flexDirection(FlexDirection.COLUMN)
                         .gap(4)
+                        .backgroundColor(if (count % 2 == 0) "#FF29251F" else "#FF42352D")
                 },
                 UiComponents.text(
-                    { style -> style.height(14) },
+                    { style ->
+                        style.height(14)
+                            .textColor(if (count % 2 == 0) "#FFFFFFFF" else "#FFFFD780")
+                    },
                     { "Signal value: $count" }
                 ),
                 UiComponents.div(

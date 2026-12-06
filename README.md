@@ -89,7 +89,10 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
 第二引数以降は `div` と同じ形式で、任意のスタイル Consumer と直接の子ノードを渡します。
 `UiHost` は描画・入力の前に、現在ツリー上にある `StateNode` の polling 値を確認します。
 値が `equals` で異なる場合、子ノードは作り直さずにレイアウトを更新します。
-子のテキストやラベルなど変化する値は、それぞれの Supplier から読み取ってください。
+同時に State 自身と子孫ノードに設定されたスタイル Consumer を再評価します。
+このため、Consumer 内で polling 値を参照する背景色や文字色なども更新されます。
+`node.style(UiStyle)` で直接設定した固定スタイルには再評価用 Consumer がないため対象外です。
+子のテキストやラベルなど変化する値は、引き続きそれぞれの Supplier から読み取ってください。
 
 ```java
 UiNode<?> counter = UiComponents.state(

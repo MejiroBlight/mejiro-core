@@ -4,6 +4,7 @@ import java.util.ArrayList
 import java.util.Collections
 import java.util.Objects
 import java.util.Optional
+import java.util.function.Consumer
 import java.util.function.Supplier
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
@@ -13,6 +14,7 @@ abstract class UiNode<N : UiNode<N>> {
     protected val children: MutableList<UiNode<*>> = ArrayList()
 
     private var styleValue = UiStyle.DEFAULT
+    private var styleConfigurer: Consumer<UiStyle.Builder>? = null
     private var boundsValue = LayoutRect(0, 0, 0, 0)
     private var parentNode: UiNode<*>? = null
     private var host: UiHost? = null
@@ -27,10 +29,33 @@ abstract class UiNode<N : UiNode<N>> {
     protected abstract fun self(): N
 
     fun style(style: UiStyle): N {
+        styleConfigurer = null
+        applyStyle(Objects.requireNonNull(style, "style"))
+        return self()
+    }
+
+    internal fun style(configure: Consumer<UiStyle.Builder>): N {
+        styleConfigurer = Objects.requireNonNull(configure, "style")
+        applyConfiguredStyle()
+        return self()
+    }
+
+    internal fun refreshStyleTree() {
+        applyConfiguredStyle()
+        children.toList().forEach(UiNode<*>::refreshStyleTree)
+    }
+
+    private fun applyConfiguredStyle() {
+        val configure = styleConfigurer ?: return
+        val builder = UiStyle.builder()
+        configure.accept(builder)
+        applyStyle(builder.build())
+    }
+
+    private fun applyStyle(style: UiStyle) {
         styleValue = Objects.requireNonNull(style, "style")
         onStyleChanged(styleValue)
         invalidateLayout()
-        return self()
     }
 
     fun style(): UiStyle = styleValue

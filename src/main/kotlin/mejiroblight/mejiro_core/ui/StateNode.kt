@@ -30,6 +30,7 @@ abstract class ReactiveDivNode<N : ReactiveDivNode<N>> protected constructor(
         if (nextValues == lastValues) return
 
         refreshChildren()
+        refreshStyleTree()
         lastValues = nextValues
         invalidateLayout()
     }

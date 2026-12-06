@@ -171,9 +171,5 @@ object UiComponents {
     private fun <N : UiNode<N>> styled(
         node: N,
         configure: Consumer<UiStyle.Builder>
-    ): N {
-        val builder = UiStyle.builder()
-        Objects.requireNonNull(configure, "style").accept(builder)
-        return node.style(builder.build())
-    }
+    ): N = node.style(Objects.requireNonNull(configure, "style"))
 }
