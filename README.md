@@ -50,6 +50,8 @@ flex の向きは `flexDirection`、スクロール／クリッピングは `ove
 `style.children(childStyle -> ...)` はそのスタイルを持つノードの直下の子に適用します。
 子自身のスタイル Consumer の後に適用されるため、同じ項目を設定した場合は
 `children` 側の値が優先されます。孫ノードには自動で伝播しません。
+Button のラベルには文字列のほか `Component` も渡せます。
+動的な `Supplier<Component>` には `buttonComponent` を使います。
 
 ```java
 public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {

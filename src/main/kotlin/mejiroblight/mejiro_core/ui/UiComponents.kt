@@ -84,6 +84,20 @@ object UiComponents {
     ): ButtonNode = styled(button(label, onClick), style)
 
     @JvmStatic
+    fun buttonComponent(
+        label: Supplier<Component>,
+        onClick: UiEventHandler<ClickEvent>
+    ): ButtonNode =
+        ButtonNode.fromComponent(label).onClick(Objects.requireNonNull(onClick, "onClick"))
+
+    @JvmStatic
+    fun buttonComponent(
+        style: Consumer<UiStyle.Builder>,
+        label: Supplier<Component>,
+        onClick: UiEventHandler<ClickEvent>
+    ): ButtonNode = styled(buttonComponent(label, onClick), style)
+
+    @JvmStatic
     fun button(label: String, onClick: UiEventHandler<ClickEvent>): ButtonNode =
         button(Supplier { label }, onClick)
 
@@ -93,6 +107,17 @@ object UiComponents {
         label: String,
         onClick: UiEventHandler<ClickEvent>
     ): ButtonNode = button(style, Supplier { label }, onClick)
+
+    @JvmStatic
+    fun button(label: Component, onClick: UiEventHandler<ClickEvent>): ButtonNode =
+        ButtonNode(label).onClick(Objects.requireNonNull(onClick, "onClick"))
+
+    @JvmStatic
+    fun button(
+        style: Consumer<UiStyle.Builder>,
+        label: Component,
+        onClick: UiEventHandler<ClickEvent>
+    ): ButtonNode = styled(button(label, onClick), style)
 
     @JvmStatic
     fun text(text: Supplier<String>): TextNode {
