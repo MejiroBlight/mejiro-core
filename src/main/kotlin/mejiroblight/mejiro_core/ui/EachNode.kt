@@ -3,13 +3,14 @@ package mejiroblight.mejiro_core.ui
 import java.util.ArrayList
 import java.util.HashSet
 import java.util.Objects
+import java.util.function.BiFunction
 import java.util.function.Function
 import java.util.function.Supplier
 
 class EachNode<T> private constructor(
     items: Supplier<out List<T>>,
     keySelector: Function<in T, *>?,
-    itemFactory: Function<in T, out UiNode<*>?>,
+    itemFactory: BiFunction<in T, in Int, out UiNode<*>?>,
     @Suppress("UNUSED_PARAMETER") marker: Unit
 ) : ReactiveDivNode<EachNode<T>>(
     arrayOf(items),
@@ -18,12 +19,23 @@ class EachNode<T> private constructor(
     constructor(
         items: Supplier<out List<T>>,
         itemFactory: Function<in T, out UiNode<*>?>
+    ) : this(items, null, BiFunction { item, _ -> itemFactory.apply(item) }, Unit)
+
+    constructor(
+        items: Supplier<out List<T>>,
+        itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
     ) : this(items, null, itemFactory, Unit)
 
     constructor(
         items: Supplier<out List<T>>,
         keySelector: Function<in T, *>,
         itemFactory: Function<in T, out UiNode<*>?>
+    ) : this(items, keySelector, BiFunction { item, _ -> itemFactory.apply(item) }, Unit)
+
+    constructor(
+        items: Supplier<out List<T>>,
+        keySelector: Function<in T, *>,
+        itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
     ) : this(items, keySelector, itemFactory, Unit)
 
     override fun self(): EachNode<T> = this
@@ -32,7 +44,7 @@ class EachNode<T> private constructor(
         private fun <T> createFactory(
             items: Supplier<out List<T>>,
             keySelector: Function<in T, *>?,
-            itemFactory: Function<in T, out UiNode<*>?>
+            itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
         ): () -> Array<UiNode<*>> = {
             val source = ArrayList(Objects.requireNonNull(items.get(), "items supplier returned null"))
             if (keySelector != null) {
@@ -42,8 +54,8 @@ class EachNode<T> private constructor(
                     require(keys.add(key)) { "each key must be unique: $key" }
                 }
             }
-            source.map { item ->
-                Objects.requireNonNull(itemFactory.apply(item), "item factory returned null")
+            source.mapIndexed { index, item ->
+                Objects.requireNonNull(itemFactory.apply(item, index), "item factory returned null")
             }.toTypedArray()
         }
     }

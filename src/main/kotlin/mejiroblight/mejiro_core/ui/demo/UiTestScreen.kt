@@ -143,7 +143,7 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
         )
     }
 
-    private fun createEntryRow(entry: TestEntry): DivNode {
+    private fun createEntryRow(entry: TestEntry, index: Int): DivNode {
         val entryId = entry.id
         return UiComponents.div(
             { style ->
@@ -152,7 +152,7 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
                     .height(20)
                     .gap(4)
             },
-            UiComponents.text({ style -> style.flexGrow(1f) }, entry.name),
+            UiComponents.text({ style -> style.flexGrow(1f) }, "$index: ${entry.name}"),
             button("Rename") { updateEntry(entryId) { it.renamed() } },
             button("Remove") { removeEntry(entryId) }
         )

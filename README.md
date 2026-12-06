@@ -122,6 +122,8 @@ UIに影響するフィールドの変更はクライアントのUIスレッド�
 条件が変わると選択中の子ノードを切り替え、リストが変わると項目ノードを作り直します。
 `eachKeyed` はキーの一意性を検証しますが、値が変わった際のノード再生成は
 `state` と同様に行います。
+`each`／`eachKeyed` の item factory は `(item, index) -> node` 形式でも記述でき、
+index はリスト内の 0 始まりの位置です。既存の `(item) -> node` 形式も利用できます。
 
 ```java
 UiNode<?> content = UiComponents.div(
@@ -139,7 +141,7 @@ UiNode<?> content = UiComponents.div(
                         .flexDirection(FlexDirection.COLUMN)
                         .overflowY(Overflow.SCROLLABLE),
                 () -> entries,
-                entry -> UiComponents.text(entry)));
+                (entry, index) -> UiComponents.text(index + ": " + entry)));
 ```
 
 `UiComponents.div(style, children...)` が唯一のレイアウトコンテナです。
