@@ -15,6 +15,8 @@ abstract class UiNode<N : UiNode<N>> {
 
     private var styleValue = UiStyle.DEFAULT
     private var styleConfigurer: Consumer<UiStyle.Builder>? = null
+    private var fixedStyle: UiStyle? = null
+    private var inheritedStyleConfigurer: Consumer<UiStyle.Builder>? = null
     private var boundsValue = LayoutRect(0, 0, 0, 0)
     private var parentNode: UiNode<*>? = null
     private var host: UiHost? = null
@@ -30,26 +32,29 @@ abstract class UiNode<N : UiNode<N>> {
 
     fun style(style: UiStyle): N {
         styleConfigurer = null
-        applyStyle(Objects.requireNonNull(style, "style"))
+        fixedStyle = Objects.requireNonNull(style, "style")
+        refreshStyleTree()
         return self()
     }
 
     internal fun style(configure: Consumer<UiStyle.Builder>): N {
+        fixedStyle = null
         styleConfigurer = Objects.requireNonNull(configure, "style")
-        applyConfiguredStyle()
+        refreshStyleTree()
         return self()
     }
 
     internal fun refreshStyleTree() {
-        applyConfiguredStyle()
-        children.toList().forEach(UiNode<*>::refreshStyleTree)
-    }
-
-    private fun applyConfiguredStyle() {
-        val configure = styleConfigurer ?: return
         val builder = UiStyle.builder()
-        configure.accept(builder)
+        fixedStyle?.copyTo(builder)
+        styleConfigurer?.accept(builder)
+        inheritedStyleConfigurer?.accept(builder)
         applyStyle(builder.build())
+        val childStyle = styleValue.childrenStyleConfigurer
+        children.toList().forEach { child ->
+            child.inheritedStyleConfigurer = childStyle
+            child.refreshStyleTree()
+        }
     }
 
     private fun applyStyle(style: UiStyle) {
@@ -111,6 +116,7 @@ abstract class UiNode<N : UiNode<N>> {
         val checkedChild = Objects.requireNonNull(child, "child")
         attach(checkedChild)
         children.add(checkedChild)
+        applyChildrenStyle(checkedChild)
         host?.let(checkedChild::attachHost)
         invalidateLayout()
         return self()
@@ -123,6 +129,7 @@ abstract class UiNode<N : UiNode<N>> {
             val checkedChild = Objects.requireNonNull(child, "child")
             attach(checkedChild)
             children.add(checkedChild)
+            applyChildrenStyle(checkedChild)
             host?.let(checkedChild::attachHost)
         }
         invalidateLayout()
@@ -463,8 +470,15 @@ abstract class UiNode<N : UiNode<N>> {
         for (child in children) {
             child.detachHost()
             child.parentNode = null
+            child.inheritedStyleConfigurer = null
+            child.refreshStyleTree()
         }
         children.clear()
+    }
+
+    private fun applyChildrenStyle(child: UiNode<*>) {
+        child.inheritedStyleConfigurer = styleValue.childrenStyleConfigurer
+        child.refreshStyleTree()
     }
 
     private fun attachHost(host: UiHost) {

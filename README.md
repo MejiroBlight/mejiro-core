@@ -47,6 +47,9 @@ flex の向きは `flexDirection`、スクロール／クリッピングは `ove
 `flexWrap`、`justifyContent`、`alignItems`／`alignSelf` に対応します。
 コンポーネントのスタイルは
 生成関数の先頭引数に渡す Consumer で設定します。
+`style.children(childStyle -> ...)` はそのスタイルを持つノードの直下の子に適用します。
+子自身のスタイル Consumer の後に適用されるため、同じ項目を設定した場合は
+`children` 側の値が優先されます。孫ノードには自動で伝播しません。
 
 ```java
 public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
@@ -74,7 +77,8 @@ public final class ExampleScreen extends UiContainerScreen<ExampleMenu> {
                 UiComponents.div(
                         style -> style.display(Display.FLEX)
                                 .flexDirection(FlexDirection.ROW)
-                                .gap(4),
+                                .gap(4)
+                                .children(childStyle -> childStyle.textColor("#FFE7D8BF")),
                         UiComponents.button("Play", event -> play()),
                         UiComponents.button("Stop", event -> stop()))
         );
@@ -215,4 +219,6 @@ Menu の標準同期を通じて値を表示します。実際の機械では Me
 ```kotlin
 UiComponents.progressBar(menu::progress, menu::processDuration)
 UiComponents.text { "Progress: ${menu.progress()} / ${menu.processDuration()}" }
+UiComponents.text(Component.translatable("gui.example.formatted_label"))
+UiComponents.textComponent { Component.translatable("gui.example.dynamic_formatted_label") }
 ```

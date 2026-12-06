@@ -107,6 +107,16 @@ object UiComponents {
         styled(text(text), style)
 
     @JvmStatic
+    fun textComponent(text: Supplier<Component>): TextNode =
+        TextNode(Objects.requireNonNull(text, "text"))
+
+    @JvmStatic
+    fun textComponent(
+        style: Consumer<UiStyle.Builder>,
+        text: Supplier<Component>
+    ): TextNode = styled(textComponent(text), style)
+
+    @JvmStatic
     fun text(text: String): TextNode = text(Supplier { text })
 
     @JvmStatic
@@ -114,8 +124,15 @@ object UiComponents {
         text(style, Supplier { text })
 
     @JvmStatic
+    fun text(text: Component): TextNode = textComponent(Supplier { text })
+
+    @JvmStatic
+    fun text(style: Consumer<UiStyle.Builder>, text: Component): TextNode =
+        textComponent(style, Supplier { text })
+
+    @JvmStatic
     fun label(text: Supplier<Component>): TextNode =
-        TextNode(Objects.requireNonNull(text, "text"))
+        textComponent(text)
 
     @JvmStatic
     fun label(style: Consumer<UiStyle.Builder>, text: Supplier<Component>): TextNode =

@@ -46,6 +46,7 @@ enum class Overflow {
 }
 
 class UiStyle private constructor(builder: Builder) {
+    internal val childrenStyleConfigurer = builder.childrenStyleConfigurerValue
     private val display = builder.displayValue
     private val flexDirection = builder.flexDirectionValue
     private val flexWrap = builder.flexWrapValue
@@ -86,6 +87,43 @@ class UiStyle private constructor(builder: Builder) {
     private val fontSize = builder.fontSizeValue
     private val textShadow = builder.textShadowValue
 
+    internal fun copyTo(builder: Builder) {
+        builder.childrenStyleConfigurerValue = childrenStyleConfigurer
+        builder.displayValue = display
+        builder.flexDirectionValue = flexDirection
+        builder.flexWrapValue = flexWrap
+        builder.justifyContentValue = justifyContent
+        builder.alignItemsValue = alignItems
+        builder.alignSelfValue = alignSelf
+        builder.overflowXValue = overflowX
+        builder.overflowYValue = overflowY
+        builder.widthValue = width
+        builder.heightValue = height
+        builder.flexBasisValue = flexBasis
+        builder.marginTopValue = marginTop
+        builder.marginRightValue = marginRight
+        builder.marginBottomValue = marginBottom
+        builder.marginLeftValue = marginLeft
+        builder.paddingTopValue = paddingTop
+        builder.paddingRightValue = paddingRight
+        builder.paddingBottomValue = paddingBottom
+        builder.paddingLeftValue = paddingLeft
+        builder.roundedRadiusValue = roundedRadius
+        builder.gapValue = gap
+        builder.flexGrowValue = flexGrow
+        builder.flexShrinkValue = flexShrink
+        builder.backgroundColorValue = backgroundColor
+        builder.hasBackgroundColorValue = hasBackgroundColor
+        builder.hoverBackgroundColorValue = hoverBackgroundColor
+        builder.hasHoverBackgroundColorValue = hasHoverBackgroundColor
+        builder.borderColorValue = borderColor
+        builder.hasBorderColorValue = hasBorderColor
+        builder.borderWidthValue = borderWidth
+        builder.textColorValue = textColor
+        builder.fontSizeValue = fontSize
+        builder.textShadowValue = textShadow
+    }
+
     fun display(): Display = display
     fun flexDirection(): FlexDirection = flexDirection
     fun flexWrap(): FlexWrap = flexWrap
@@ -125,6 +163,7 @@ class UiStyle private constructor(builder: Builder) {
     fun textShadow(): Boolean = textShadow
 
     class Builder private constructor() {
+        internal var childrenStyleConfigurerValue: java.util.function.Consumer<Builder>? = null
         internal var displayValue = Display.BLOCK
         internal var flexDirectionValue = FlexDirection.COLUMN
         internal var flexWrapValue = FlexWrap.NOWRAP
@@ -158,6 +197,12 @@ class UiStyle private constructor(builder: Builder) {
         internal var textColorValue = "#FFFFFFFF"
         internal var fontSizeValue = 9
         internal var textShadowValue = true
+
+        fun children(style: java.util.function.Consumer<Builder>): Builder {
+            childrenStyleConfigurerValue =
+                java.util.Objects.requireNonNull(style, "children")
+            return this
+        }
 
         fun display(display: Display): Builder {
             displayValue = java.util.Objects.requireNonNull(display, "display")
