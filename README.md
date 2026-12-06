@@ -261,6 +261,8 @@ Menu のスロット登録と画面から参照する名前を一か所に定義
 受け取り、main inventory の27個に続いて hotbar の9個を4pxの間隔で配置します。
 どちらも渡す `Slot` は Menu に登録済みのものを、表示順に指定してください。
 slot は既定で `padding(1)`、背景色 `#FF51473D`、枠線 `#FF1B1815`（幅1px）です。
+`UiComponents.slot(slot, child)` または `.add(child)` でアイコンなどの子ノードを追加できます。
+子ノードは slot の padding 内に中央配置されます。
 `.slotStyle(style -> ...)` でグリッド内の全スロットに共通スタイルを適用できます。
 
 ```java

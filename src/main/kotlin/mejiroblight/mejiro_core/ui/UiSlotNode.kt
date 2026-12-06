@@ -19,7 +19,18 @@ class UiSlotNode(private val slot: Slot) : UiNode<UiSlotNode>() {
         })
     }
 
-    override fun layoutChildren(content: LayoutRect) {}
+    override fun layoutChildren(content: LayoutRect) {
+        children.forEach { child ->
+            val childWidth = minOf(child.preferredWidth(), content.width())
+            val childHeight = minOf(child.preferredHeight(), content.height())
+            child.layoutAllocated(
+                content.x() + (content.width() - childWidth) / 2,
+                content.y() + (content.height() - childHeight) / 2,
+                childWidth,
+                childHeight
+            )
+        }
+    }
 
     override fun measuredContentWidth(): Int = SLOT_CONTENT_SIZE
 

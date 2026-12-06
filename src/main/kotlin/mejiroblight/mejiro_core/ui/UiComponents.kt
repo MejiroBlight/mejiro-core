@@ -290,8 +290,20 @@ object UiComponents {
         UiSlotNode(Objects.requireNonNull(slot, "slot"))
 
     @JvmStatic
+    fun slot(slot: Slot, vararg children: UiNode<*>): UiSlotNode =
+        slot(slot).children(*children)
+
+    @JvmStatic
     fun slot(style: Consumer<UiStyle.Builder>, slot: Slot): UiSlotNode =
-        slot(slot).also { node ->
+        slot(style, slot, *emptyArray())
+
+    @JvmStatic
+    fun slot(
+        style: Consumer<UiStyle.Builder>,
+        slot: Slot,
+        vararg children: UiNode<*>
+    ): UiSlotNode =
+        slot(slot, *children).also { node ->
             node.configureSlotStyle(Objects.requireNonNull(style, "style"))
         }
 
