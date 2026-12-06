@@ -49,9 +49,13 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
                     .rounded(4)
                     .backgroundColor("#FF29251F")
             },
-            UiComponents.eachKeyed(
+            UiComponents.each(
                 Supplier { entries },
-                TestEntry::id,
+                { style ->
+                    style.display(Display.FLEX)
+                        .flexDirection(FlexDirection.COLUMN)
+                        .gap(3)
+                },
                 this::createEntryRow
             )
         )
@@ -135,7 +139,7 @@ class UiTestScreen : Screen(Component.literal("Mejiro Core UI Test")) {
             ),
             UiComponents.text(
                 { style -> style.height(14) },
-                "Keyed list (rename or remove entries)"
+                "Indexed list (rename or remove entries)"
             ),
             button("Add entry", ::addEntry),
             entryList,

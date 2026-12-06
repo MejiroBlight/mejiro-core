@@ -120,10 +120,8 @@ UIに影響するフィールドの変更はクライアントのUIスレッド�
 
 `condition` と `each` は polling state を内部で使います。
 条件が変わると選択中の子ノードを切り替え、リストが変わると項目ノードを作り直します。
-`eachKeyed` はキーの一意性を検証しますが、値が変わった際のノード再生成は
-`state` と同様に行います。
-`each`／`eachKeyed` の item factory は `(item, index) -> node` 形式でも記述でき、
-index はリスト内の 0 始まりの位置です。既存の `(item) -> node` 形式も利用できます。
+`each(items, style, factory)` はリストまたは `Supplier<List<T>>` を受け取り、
+factory に要素と 0 始まりの index を渡します。リストが変わると項目ノードを再生成します。
 
 ```java
 UiNode<?> content = UiComponents.div(
@@ -137,10 +135,10 @@ UiNode<?> content = UiComponents.div(
                         UiComponents.text("Details"))
                         .conditionElse(UiComponents.text("Hidden")),
         UiComponents.each(
+                () -> entries,
                 style -> style.display(Display.FLEX)
                         .flexDirection(FlexDirection.COLUMN)
                         .overflowY(Overflow.SCROLLABLE),
-                () -> entries,
                 (entry, index) -> UiComponents.text(index + ": " + entry)));
 ```
 

@@ -3,7 +3,6 @@ package mejiroblight.mejiro_core.ui
 import java.util.Objects
 import java.util.function.BiFunction
 import java.util.function.Consumer
-import java.util.function.Function
 import java.util.function.IntSupplier
 import java.util.function.Supplier
 import net.minecraft.network.chat.Component
@@ -61,59 +60,17 @@ object UiComponents {
 
     @JvmStatic
     fun <T> each(
-        items: Supplier<out List<T>>,
-        itemFactory: Function<in T, out UiNode<*>?>
-    ): EachNode<T> = EachNode(items, itemFactory)
-
-    @JvmStatic
-    fun <T> each(
-        items: Supplier<out List<T>>,
-        itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
-    ): EachNode<T> = EachNode(items, itemFactory)
-
-    @JvmStatic
-    fun <T> each(
+        items: List<T>,
         style: Consumer<UiStyle.Builder>,
-        items: Supplier<out List<T>>,
-        itemFactory: Function<in T, out UiNode<*>?>
-    ): EachNode<T> = styled(EachNode(items, itemFactory), style)
-
-    @JvmStatic
-    fun <T> each(
-        style: Consumer<UiStyle.Builder>,
-        items: Supplier<out List<T>>,
         itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
     ): EachNode<T> = styled(EachNode(items, itemFactory), style)
 
     @JvmStatic
-    fun <T, K> eachKeyed(
+    fun <T> each(
         items: Supplier<out List<T>>,
-        keySelector: Function<in T, out K>,
-        itemFactory: Function<in T, out UiNode<*>?>
-    ): EachNode<T> = EachNode(items, keySelector, itemFactory)
-
-    @JvmStatic
-    fun <T, K> eachKeyed(
-        items: Supplier<out List<T>>,
-        keySelector: Function<in T, out K>,
-        itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
-    ): EachNode<T> = EachNode(items, keySelector, itemFactory)
-
-    @JvmStatic
-    fun <T, K> eachKeyed(
         style: Consumer<UiStyle.Builder>,
-        items: Supplier<out List<T>>,
-        keySelector: Function<in T, out K>,
-        itemFactory: Function<in T, out UiNode<*>?>
-    ): EachNode<T> = styled(EachNode(items, keySelector, itemFactory), style)
-
-    @JvmStatic
-    fun <T, K> eachKeyed(
-        style: Consumer<UiStyle.Builder>,
-        items: Supplier<out List<T>>,
-        keySelector: Function<in T, out K>,
         itemFactory: BiFunction<in T, in Int, out UiNode<*>?>
-    ): EachNode<T> = styled(EachNode(items, keySelector, itemFactory), style)
+    ): EachNode<T> = styled(EachNode(items, itemFactory), style)
 
     @JvmStatic
     fun button(label: Supplier<String>, onClick: UiEventHandler<ClickEvent>): ButtonNode =
