@@ -231,6 +231,8 @@ flex item は既定で `flexGrow(0)`、`flexShrink(1)`、`flexBasis(-1)`（内�
 交差軸整列は `STRETCH`（既定）、`FLEX_START`、`CENTER`、`FLEX_END`、
 主軸整列は `FLEX_START`（既定）、`FLEX_END`、`CENTER`、`SPACE_BETWEEN`、
 `SPACE_AROUND`、`SPACE_EVENLY` です。
+折り返しなしの flex では、交差軸の `STRETCH` は親の padding を除いた領域に合わせます。
+明示サイズや最小サイズが領域を超える場合は、はみ出すことがあります。
 `.minWidth(...)`／`.maxWidth(...)` と `.minHeight(...)`／`.maxHeight(...)` で
 内容領域のサイズ制約を設定できます。最小値の既定は 0、最大値の `-1` は上限なしです。
 最小値が最大値を超える場合は最小値を優先します。

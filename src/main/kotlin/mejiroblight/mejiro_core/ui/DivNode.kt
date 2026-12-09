@@ -130,7 +130,9 @@ open class DivNode : UiNode<DivNode>() {
             line.crossSize = line.items.maxOfOrNull { it.crossSize } ?: 0
         }
 
-        if (lines.size == 1) {
+        if (lines.size == 1 && currentStyle.flexWrap() == FlexWrap.NOWRAP) {
+            lines[0].crossSize = availableCross
+        } else if (lines.size == 1) {
             lines[0].crossSize = maxOf(lines[0].crossSize, availableCross)
         } else if (lines.isNotEmpty()) {
             val naturalCross = lines.sumOf(FlexLine::crossSize) + itemGap * (lines.size - 1)
@@ -149,7 +151,31 @@ open class DivNode : UiNode<DivNode>() {
         val naturalMain = lines.maxOfOrNull { line ->
             line.mainSizes.sum() + itemGap * maxOf(0, line.items.size - 1)
         } ?: 0
-        val naturalCross = lines.sumOf(FlexLine::crossSize) + itemGap * maxOf(0, lines.size - 1)
+        var naturalCross = lines.sumOf(FlexLine::crossSize) + itemGap * maxOf(0, lines.size - 1)
+        if (lines.size == 1 && currentStyle.flexWrap() == FlexWrap.NOWRAP) {
+            naturalCross = maxOf(naturalCross, lines[0].items.maxOfOrNull { item ->
+                val style = item.node.style()
+                val alignment = when (style.alignSelf()) {
+                    AlignSelf.AUTO -> currentStyle.alignItems()
+                    AlignSelf.STRETCH -> AlignItems.STRETCH
+                    AlignSelf.FLEX_START -> AlignItems.FLEX_START
+                    AlignSelf.FLEX_END -> AlignItems.FLEX_END
+                    AlignSelf.CENTER -> AlignItems.CENTER
+                }
+                if (alignment == AlignItems.STRETCH &&
+                    (if (horizontal) style.height() < 0 else style.width() < 0)
+                ) {
+                    val minimum = if (horizontal) {
+                        style.minHeight().toLong() + style.paddingTop() + style.paddingBottom() +
+                            style.marginTop() + style.marginBottom()
+                    } else {
+                        style.minWidth().toLong() + style.paddingLeft() + style.paddingRight() +
+                            style.marginLeft() + style.marginRight()
+                    }
+                    minimum.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                } else item.crossSize
+            } ?: 0)
+        }
         contentWidth = if (horizontal) naturalMain else naturalCross
         contentHeight = if (horizontal) naturalCross else naturalMain
         scrollOffsetX = scrollOffsetX.coerceIn(0, maxScrollX(content.width()))
