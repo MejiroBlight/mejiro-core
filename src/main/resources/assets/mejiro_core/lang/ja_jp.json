@@ -1,4 +1,14 @@
 {
   "key.categories.mejiro_core": "Mejiro Core",
-  "key.mejiro_core.open_ui_test": "UIテスト画面を開く"
+  "key.mejiro_core.open_ui_test": "UIテスト画面を開く",
+  "item.mejiro_core.structure_rod": "構造物ロッド",
+  "itemGroup.mejiro_core": "Mejiro Core",
+  "message.mejiro_core.structure_rod.mode.create": "構造物ロッドのモード: 作成",
+  "message.mejiro_core.structure_rod.mode.copy": "構造物ロッドのモード: コピー",
+  "message.mejiro_core.structure_rod.mode.paste": "構造物ロッドのモード: 貼り付け",
+  "message.mejiro_core.structure_rod.cannot_place": "ここにはブロックを設置できません",
+  "message.mejiro_core.structure_rod.copied": "ジグソウまたはストラクチャーブロックをコピーしました",
+  "message.mejiro_core.structure_rod.not_copyable": "対象はコピーできるブロックではありません",
+  "message.mejiro_core.structure_rod.nothing_copied": "有効なジグソウまたはストラクチャーブロックがコピーされていません",
+  "message.mejiro_core.structure_rod.paste_failed": "コピーしたブロックの内容を復元できませんでした"
 }

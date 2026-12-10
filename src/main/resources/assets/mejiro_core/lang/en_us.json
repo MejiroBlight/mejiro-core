@@ -1,4 +1,14 @@
 {
   "key.categories.mejiro_core": "Mejiro Core",
-  "key.mejiro_core.open_ui_test": "Open UI test screen"
+  "key.mejiro_core.open_ui_test": "Open UI test screen",
+  "item.mejiro_core.structure_rod": "Structure Rod",
+  "itemGroup.mejiro_core": "Mejiro Core",
+  "message.mejiro_core.structure_rod.mode.create": "Structure Rod mode: Create",
+  "message.mejiro_core.structure_rod.mode.copy": "Structure Rod mode: Copy",
+  "message.mejiro_core.structure_rod.mode.paste": "Structure Rod mode: Paste",
+  "message.mejiro_core.structure_rod.cannot_place": "Cannot place block here",
+  "message.mejiro_core.structure_rod.copied": "Jigsaw or structure block copied",
+  "message.mejiro_core.structure_rod.not_copyable": "Target is not a copyable block",
+  "message.mejiro_core.structure_rod.nothing_copied": "No valid jigsaw or structure block has been copied",
+  "message.mejiro_core.structure_rod.paste_failed": "Could not restore the copied block data"
 }
